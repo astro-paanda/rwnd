@@ -15,6 +15,7 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ******************************************************************************/
 
+#include <rwnd/RwndClean.hpp>
 #include <rwnd/RwndImport.hpp>
 #include "OBSBasic.hpp"
 
@@ -1582,6 +1583,8 @@ void OBSBasic::ClearSceneData()
 		obs_set_output_source(i, nullptr);
 	}
 
+	rwndClean->sleep(true);
+
 	/* Reset VCam to default to clear its private scene and any references
 	 * it holds. It will be reconfigured during loading. */
 	if (vcamEnabled) {
@@ -1629,6 +1632,8 @@ void OBSBasic::ClearSceneData()
 	 * processed (since this happens after the destroy thread finishes and
 	 * the audio/video threads have processed their tasks). */
 	QApplication::sendPostedEvents(nullptr);
+
+	rwndClean->sleep(false);
 
 	unsetCursor();
 

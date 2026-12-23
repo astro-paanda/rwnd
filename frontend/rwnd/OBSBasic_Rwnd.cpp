@@ -1,6 +1,8 @@
 /* Rwnd: puts Rwnd's header, control bar, docks and chat into the OBS main window.
  * GPL-2.0-or-later. */
 #include "RwndChat.hpp"
+#include "RwndClean.hpp"
+#include "RwndCleanDialog.hpp"
 #include "RwndMoments.hpp"
 #include "RwndUi.hpp"
 #include "RwndUpdate.hpp"
@@ -15,7 +17,10 @@
 #include <qt-wrappers.hpp>
 #include <util/platform.h>
 
+#include <QActionGroup>
+#include <QButtonGroup>
 #include <QDateTime>
+#include <QHBoxLayout>
 #include <QDesktopServices>
 #include <QDir>
 #include <QMenu>
@@ -52,6 +57,7 @@ static QIcon dot(bool stop)
 void OBSBasic::InitRwnd()
 {
 	setProperty("class", "rwnd");
+	rwndClean = new RwndClean(this);
 
 	/* ---------- header, with every OBS menu under one button ---------- */
 	layout()->setMenuBar(nullptr);
@@ -101,6 +107,32 @@ void OBSBasic::InitRwnd()
 	connect(b->replay, &QPushButton::clicked, this, &OBSBasic::ReplayBufferActionTriggered);
 	connect(b->save, &QPushButton::clicked, this, &OBSBasic::ReplayBufferSave);
 	connect(b->live, &QPushButton::clicked, this, &OBSBasic::StreamActionTriggered);
+
+	connect(b->clean, &QPushButton::clicked, this, [this] { RwndCleanDialog(this).exec(); });
+	connect(rwndClean, &RwndClean::changed, this, &OBSBasic::RwndCleanChanged);
+	connect(this, &OBSBasic::RecordingStopped, this, &OBSBasic::RwndRecordingEnded, Qt::QueuedConnection);
+	connect(this, &OBSBasic::ReplayBufStopped, this, &OBSBasic::RwndRecordingEnded, Qt::QueuedConnection);
+
+	/* which picture the preview shows */
+	auto see = new QFrame(ui->previewXContainer);
+	see->setObjectName("rwndSee");
+	auto sides = new QHBoxLayout(see);
+	sides->setContentsMargins(0, 0, 0, 0);
+	sides->setSpacing(2);
+	auto group = new QButtonGroup(see);
+	for (const bool recording : {false, true}) {
+		auto side = new QToolButton(see);
+		side->setText(recording ? tr("Recording") : tr("Stream"));
+		side->setToolTip(recording ? tr("See what the recording gets") : tr("See what viewers get"));
+		side->setCheckable(true);
+		side->setChecked(!recording);
+		group->addButton(side);
+		sides->addWidget(side);
+		connect(side, &QToolButton::clicked, this, [this, recording] { rwndClean->watch(recording); });
+	}
+	ui->previewXContainer->layout()->addWidget(see);
+	see->hide();
+	rwndSee = see;
 
 	auto delayed = new QMenu(b);
 	QAction *again = delayed->addAction(tr("Go live"), this, &OBSBasic::StartStreaming);
@@ -286,6 +318,59 @@ void OBSBasic::StartRwnd()
 	RwndCheck(false);
 }
 
+void OBSBasic::RwndRecordingEnded()
+{
+	if (!outputHandler || (!outputHandler->RecordingActive() && !outputHandler->ReplayBufferActive())) {
+		rwndClean->end();
+	}
+}
+
+void OBSBasic::RwndCleanChanged()
+{
+	const bool on = rwndClean->on();
+	RwndBar::look(rwndBar->clean, !on ? "" : rwndClean->blocked().isEmpty() ? "on" : "bad");
+	rwndSee->setVisible(on);
+	if (!on && rwndClean->watched()) {
+		rwndClean->watch(false);
+	}
+	UpdateRwndStatus();
+}
+
+QMenu *OBSBasic::RwndShowMenu(QWidget *parent, obs_source_t *source)
+{
+	auto menu = new QMenu(parent);
+	auto group = new QActionGroup(menu);
+	const RwndShow now = RwndClean::show(source);
+	const QList<QPair<QString, RwndShow>> choices{{tr("Stream and recording"), RwndShow::Both},
+						      {tr("Stream only"), RwndShow::Stream},
+						      {tr("Recording only"), RwndShow::Recording}};
+	const std::string uuid = obs_source_get_uuid(source);
+	for (const auto &[text, show] : choices) {
+		QAction *a = menu->addAction(text);
+		a->setCheckable(true);
+		a->setChecked(show == now);
+		group->addAction(a);
+		connect(a, &QAction::triggered, this, [this, uuid, now, show = show] {
+			auto set = [this](const std::string &id, RwndShow to) {
+				OBSSourceAutoRelease s = obs_get_source_by_uuid(id.c_str());
+				if (s) {
+					rwndClean->setShow(s, to);
+				}
+			};
+			if (now == show) {
+				return;
+			}
+			set(uuid, show);
+			undo_s.add_action(tr("where a source shows"), [set, now](const std::string &id) { set(id, now); },
+					  [set, show](const std::string &id) { set(id, show); }, uuid, uuid);
+			if (!rwndClean->on()) {
+				RwndMessage(tr("Turn on Clean to give the recording its own picture."));
+			}
+		});
+	}
+	return menu;
+}
+
 void OBSBasic::RwndLayout()
 {
 	addDockWidget(Qt::BottomDockWidgetArea, ui->scenesDock);
@@ -372,8 +457,15 @@ void OBSBasic::UpdateRwndStatus()
 	if (parts.isEmpty()) {
 		parts << tr("Ready");
 	}
-	if (!(recording && live)) {
-		parts << QString("%1 × %2").arg(v.output_width).arg(v.output_height);
+	const bool clean = rwndClean->on() && rwndClean->blocked().isEmpty();
+	if (!recording && !live && clean) {
+		const QSize s = rwndClean->size();
+		parts << tr("Recording %1 × %2").arg(s.width()).arg(s.height());
+		parts << tr("Stream %1 × %2").arg(v.output_width).arg(v.output_height);
+		parts << tr("%1 fps").arg(QLocale().toString(fps, 'g', 4));
+	} else if (!(recording && live)) {
+		const QSize s = recording && clean ? rwndClean->size() : QSize(v.output_width, v.output_height);
+		parts << QString("%1 × %2").arg(s.width()).arg(s.height());
 		parts << tr("%1 fps").arg(QLocale().toString(fps, 'g', 4));
 	}
 	obs_encoder_t *encoder = recording ? obs_output_get_video_encoder(file) : live ? obs_output_get_video_encoder(stream) : nullptr;

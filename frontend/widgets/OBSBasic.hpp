@@ -190,6 +190,7 @@ class RwndBar;
 class RwndChat;
 class RwndMoments;
 class RwndUpdate;
+class RwndClean;
 
 class OBSBasic : public OBSMainWindow {
 	Q_OBJECT
@@ -234,6 +235,7 @@ private:
 	QPointer<RwndChat> rwndChat;
 	QPointer<RwndMoments> rwndMoments;
 	QPointer<RwndUpdate> rwndUpdate;
+	QPointer<QWidget> rwndSee;
 	QPointer<OBSDock> rwndChatDock;
 	QPointer<OBSDock> rwndMomentsDock;
 	QPointer<QTimer> rwndTimer;
@@ -246,7 +248,18 @@ private:
 	uint32_t rwndFrames = 0;
 	uint32_t rwndMissed = 0;
 
+	friend class SourceTreeItem;
+	friend class RwndCleanDialog;
+
+public:
+	RwndClean *rwndClean = nullptr;
+	/* tells the clean picture once neither a recording nor the replay buffer needs it */
+	void RwndRecordingEnded();
+	QMenu *RwndShowMenu(QWidget *parent, obs_source_t *source);
+
+private:
 	void InitRwnd();
+	void RwndCleanChanged();
 	void StartRwnd();
 	void RwndLayout();
 	void RwndMessage(const QString &text);

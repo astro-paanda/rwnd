@@ -600,6 +600,12 @@ void OBSBasic::CreateSourcePopupMenu(int idx, bool preview)
 		hasVideo = (flags & OBS_SOURCE_VIDEO) == OBS_SOURCE_VIDEO;
 	}
 
+	if (source) {
+		QMenu *where = RwndShowMenu(&popup, source);
+		where->setTitle(tr("Show in"));
+		popup.addMenu(where);
+	}
+
 	// Add new source
 	QAction *addSource = popup.addAction(QTStr("AddSource"), this, &OBSBasic::AddSourceDialog);
 	popup.addAction(addSource);

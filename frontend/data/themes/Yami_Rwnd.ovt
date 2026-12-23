@@ -214,6 +214,45 @@ QWidget {
     padding: 6px 9px;
 }
 
+#rwndBar #rwndClean[state="on"] {
+    background: rgb(24,34,52);
+    color: var(--blue1);
+}
+
+#rwndBar #rwndClean[state="bad"] {
+    background: rgb(58,44,18);
+    color: rgb(240,180,60);
+}
+
+#rwndSee QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-size: 8pt;
+    color: var(--text_muted);
+}
+
+#rwndSee QToolButton:hover {
+    background: var(--grey5);
+}
+
+#rwndSee QToolButton:checked {
+    background: var(--grey3);
+    color: var(--text_light);
+}
+
+.rwnd-where {
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    padding: 0px;
+}
+
+.rwnd-where:hover {
+    background: var(--grey1);
+}
+
 #rwndBar #rwndReplay[state="on"] {
     background: rgb(24,34,52);
     color: var(--blue1);

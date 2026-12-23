@@ -32,7 +32,7 @@ class RwndBar : public QFrame {
 	Q_OBJECT
 
 public:
-	QPushButton *replay, *save, *shot, *split, *pause, *live, *rec;
+	QPushButton *replay, *save, *shot, *clean, *split, *pause, *live, *rec;
 	explicit RwndBar(QWidget *parent);
 	static void look(QPushButton *b, const char *state);
 };

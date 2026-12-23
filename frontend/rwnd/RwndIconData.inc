@@ -32,4 +32,7 @@ static const struct { const char *name; const char *svg; } icons[] = {
 	{"edit", R"(<path class="d" d="M5 19l1-4.500L15.500 5a2.100 2.100 0 0 1 3.500 3.500L9.500 18z"/><path d="M13.500 7l3.500 3.500"/>)"},
 	{"image", R"(<rect class="d" x="3" y="5" width="18" height="14" rx="3.500"/><path d="m3.500 16 4.500-4 3.500 3 3-2.500 6 5"/><circle cx="16" cy="9" r="1.500"/>)"},
 	{"cut", R"(<path d="M5 6v12"/><path class="d" d="M19 6.500v11L9.500 12z"/>)"},
+	{"rec", R"(<circle class="d" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>)"},
+	{"both", R"(<rect class="d" x="3.5" y="6" width="17" height="12" rx="3"/><path d="M12 6v12"/>)"},
+	{"clean", R"(<rect x="7.500" y="3.500" width="13" height="10" rx="2.500"/><path d="M16.500 17v.5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-5a3 3 0 0 1 1-2.200"/><circle class="d" cx="14" cy="8.500" r="1.800"/>)"},
 };

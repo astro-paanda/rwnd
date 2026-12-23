@@ -13,6 +13,7 @@ The first time it opens, Rwnd offers to copy your scenes and settings from OBS S
 ## What's different from OBS Studio
 
 - **Chat**: Twitch, YouTube and Kick messages in one list. Reading needs only your channel names. Sending to Twitch needs a sign-in; YouTube and Kick open their own chat pages for that.
+- **Clean recording**: stream with alerts, overlays and sound effects while the recording and replays get a clean picture of their own, at its own size and quality, with each sound on its own track. Each source can show on the stream, in the recording, or both.
 - **Moments**: recordings and replays with pictures, search, rename and delete.
 - **Replay** is on hand by default and keeps the last 30 seconds.
 - Records your main monitor at its own size and 60 fps from the start, using NVIDIA HEVC when the card has it.

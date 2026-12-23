@@ -1,5 +1,7 @@
 #include "AdvancedOutput.hpp"
 
+#include <rwnd/RwndClean.hpp>
+
 #include <utility/audio-encoders.hpp>
 #include <utility/StartMultiTrackVideoStreamingGuard.hpp>
 #include <widgets/OBSBasic.hpp>
@@ -485,7 +487,7 @@ inline void AdvancedOutput::SetupFFmpeg()
 	}
 
 	obs_output_set_mixers(fileOutput, aMixes);
-	obs_output_set_media(fileOutput, obs_get_video(), obs_get_audio());
+	obs_output_set_media(fileOutput, main->rwndClean->feed(), obs_get_audio());
 	obs_output_update(fileOutput, settings);
 }
 
@@ -556,7 +558,7 @@ void AdvancedOutput::SetupOutputs()
 {
 	obs_encoder_set_video(videoStreaming, obs_get_video());
 	if (videoRecording) {
-		obs_encoder_set_video(videoRecording, obs_get_video());
+		obs_encoder_set_video(videoRecording, main->rwndClean->feed());
 	}
 	for (size_t i = 0; i < MAX_AUDIO_MIXES; i++) {
 		obs_encoder_set_audio(streamTrack[i], obs_get_audio());
@@ -846,7 +848,9 @@ bool AdvancedOutput::StartRecording()
 		obs_output_update(fileOutput, settings);
 	}
 
+	main->rwndClean->begin();
 	if (!obs_output_start(fileOutput)) {
+		main->RwndRecordingEnded();
 		QString error_reason;
 		const char *error = obs_output_get_last_error(fileOutput);
 		if (error) {
@@ -914,7 +918,9 @@ bool AdvancedOutput::StartReplayBuffer()
 		obs_output_update(replayBuffer, settings);
 	}
 
+	main->rwndClean->begin();
 	if (!obs_output_start(replayBuffer)) {
+		main->RwndRecordingEnded();
 		QString error_reason;
 		const char *error = obs_output_get_last_error(replayBuffer);
 		if (error) {

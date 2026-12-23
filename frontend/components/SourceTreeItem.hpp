@@ -6,6 +6,7 @@
 
 class QSpacerItem;
 class QCheckBox;
+class QToolButton;
 class QLabel;
 class QHBoxLayout;
 class OBSSourceLabel;
@@ -49,6 +50,7 @@ private:
 	QLabel *iconLabel = nullptr;
 	QCheckBox *vis = nullptr;
 	QCheckBox *lock = nullptr;
+	QToolButton *where = nullptr;
 	QHBoxLayout *boxLayout = nullptr;
 	OBSSourceLabel *label = nullptr;
 
@@ -63,6 +65,7 @@ private:
 	virtual void paintEvent(QPaintEvent *event) override;
 
 	void ExitEditModeInternal(bool save);
+	void UpdateWhere();
 
 private slots:
 	void Clear();

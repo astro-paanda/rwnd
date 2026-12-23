@@ -1,5 +1,8 @@
 #include "SourceTreeItem.hpp"
 
+#include <rwnd/RwndClean.hpp>
+#include <rwnd/RwndUi.hpp>
+
 #include <components/OBSSourceLabel.hpp>
 #include <widgets/OBSBasic.hpp>
 
@@ -7,6 +10,8 @@
 #include <Idian/Utils.hpp>
 
 #include <QCheckBox>
+#include <QMenu>
+#include <QToolButton>
 #include <QLineEdit>
 #include <QPainter>
 
@@ -51,7 +56,7 @@ SourceTreeItem::SourceTreeItem(SourceTree *tree_, OBSSceneItem sceneitem_) : tre
 	OBSBasic *main = OBSBasic::Get();
 	const char *id = obs_source_get_id(source);
 
-	bool sourceVisible = obs_sceneitem_visible(sceneitem);
+	bool sourceVisible = RwndClean::itemOn(sceneitem);
 
 	if (tree->iconsVisible) {
 		QIcon icon;
@@ -121,16 +126,36 @@ SourceTreeItem::SourceTreeItem(SourceTree *tree_, OBSSceneItem sceneitem_) : tre
 		boxLayout->addSpacing(2);
 	}
 	boxLayout->addWidget(label);
+	where = new QToolButton();
+	where->setProperty("class", "rwnd-where");
+	where->setIconSize({16, 16});
+	where->setFixedSize(24, 20);
+	where->setFocusPolicy(Qt::NoFocus);
+	connect(where, &QToolButton::clicked, this, [this] {
+		if (!sceneitem) {
+			return;
+		}
+		QMenu *menu = OBSBasic::Get()->RwndShowMenu(this, obs_sceneitem_get_source(sceneitem));
+		menu->setAttribute(Qt::WA_DeleteOnClose);
+		menu->popup(where->mapToGlobal(QPoint(0, where->height())));
+	});
+	connect(OBSBasic::Get()->rwndClean, &RwndClean::changed, this, &SourceTreeItem::UpdateWhere);
+	boxLayout->addWidget(where);
 	boxLayout->addWidget(vis);
 	boxLayout->addWidget(lock);
 
 	Update(false);
 
 	setLayout(boxLayout);
+	UpdateWhere();
 
 	/* --------------------------------------------------------- */
 
 	auto setItemVisible = [this](bool val) {
+		if (RwndClean::setItemOn(sceneitem, val)) {
+			VisibilityChanged(val);
+			return;
+		}
 		obs_scene_t *scene = obs_sceneitem_get_scene(sceneitem);
 		obs_source_t *scenesource = obs_scene_get_source(scene);
 		int64_t id = obs_sceneitem_get_id(sceneitem);
@@ -480,8 +505,30 @@ bool SourceTreeItem::eventFilter(QObject *object, QEvent *event)
 	return false;
 }
 
+void SourceTreeItem::UpdateWhere()
+{
+	if (!sceneitem) {
+		return;
+	}
+	const RwndShow show = RwndClean::show(obs_sceneitem_get_source(sceneitem));
+	const bool on = OBSBasic::Get()->rwndClean->on();
+	where->setVisible(on || show != RwndShow::Both);
+	const QString text = show == RwndShow::Stream      ? tr("Only on the stream")
+			     : show == RwndShow::Recording ? tr("Only in the recording")
+							   : tr("On the stream and in the recording");
+	where->setIcon(show == RwndShow::Stream      ? rwnd::icon("cast", QColor(0xa9, 0x70, 0xff))
+		       : show == RwndShow::Recording ? rwnd::icon("rec", QColor(0xff, 0x80, 0x80))
+						     : rwnd::icon("both", QColor(0x77, 0x77, 0x7f)));
+	where->setToolTip(text);
+	where->setAccessibleName(text);
+	VisibilityChanged(obs_sceneitem_visible(sceneitem));
+}
+
 void SourceTreeItem::VisibilityChanged(bool visible)
 {
+	if (sceneitem && RwndClean::show(obs_sceneitem_get_source(sceneitem)) == RwndShow::Recording) {
+		visible = RwndClean::itemOn(sceneitem);
+	}
 	if (iconLabel) {
 		idian::Utils::toggleClass(iconLabel, "text-muted", !visible);
 		style()->polish(iconLabel);

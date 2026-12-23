@@ -1,5 +1,7 @@
 #include "SimpleOutput.hpp"
 
+#include <rwnd/RwndClean.hpp>
+
 #include <utility/audio-encoders.hpp>
 #include <utility/StartMultiTrackVideoStreamingGuard.hpp>
 #include <widgets/OBSBasic.hpp>
@@ -592,9 +594,9 @@ inline void SimpleOutput::SetupOutputs()
 
 	if (usingRecordingPreset) {
 		if (ffmpegOutput) {
-			obs_output_set_media(fileOutput, obs_get_video(), obs_get_audio());
+			obs_output_set_media(fileOutput, main->rwndClean->feed(), obs_get_audio());
 		} else {
-			obs_encoder_set_video(videoRecording, obs_get_video());
+			obs_encoder_set_video(videoRecording, main->rwndClean->feed());
 			if (flv) {
 				obs_encoder_set_audio(audioRecording, obs_get_audio());
 			} else {
@@ -894,7 +896,9 @@ bool SimpleOutput::StartRecording()
 	if (!ConfigureRecording(false)) {
 		return false;
 	}
+	main->rwndClean->begin();
 	if (!obs_output_start(fileOutput)) {
+		main->RwndRecordingEnded();
 		QString error_reason;
 		const char *error = obs_output_get_last_error(fileOutput);
 		if (error) {
@@ -915,7 +919,9 @@ bool SimpleOutput::StartReplayBuffer()
 	if (!ConfigureRecording(true)) {
 		return false;
 	}
+	main->rwndClean->begin();
 	if (!obs_output_start(replayBuffer)) {
+		main->RwndRecordingEnded();
 		QMessageBox::critical(main, QTStr("Output.StartReplayFailed"), QTStr("Output.StartFailedGeneric"));
 		return false;
 	}

@@ -45,6 +45,7 @@
 #if defined(_WIN32) || defined(WHATSNEW_ENABLED)
 #include <utility/WhatsNewInfoThread.hpp>
 #endif
+#include <rwnd/RwndClean.hpp>
 #include <rwnd/RwndUi.hpp>
 #include <widgets/AudioMixer.hpp>
 #include <widgets/OBSProjector.hpp>
@@ -737,6 +738,12 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_uint(activeConfiguration, "Video", "SdrWhiteLevel", 300);
 	config_set_default_uint(activeConfiguration, "Video", "HdrNominalPeakLevel", 1000);
 
+	config_set_default_bool(activeConfiguration, "RwndClean", "Enabled", false);
+	config_set_default_uint(activeConfiguration, "RwndClean", "Width", 0);
+	config_set_default_uint(activeConfiguration, "RwndClean", "Height", 0);
+	config_set_default_string(activeConfiguration, "RwndClean", "Format", "NV12");
+	config_set_default_string(activeConfiguration, "RwndClean", "Scene", "");
+
 	config_set_default_string(activeConfiguration, "Audio", "MonitoringDeviceId", "default");
 	config_set_default_string(activeConfiguration, "Audio", "MonitoringDeviceName",
 				  Str("Basic.Settings.Advanced.Audio.MonitoringDevice"
@@ -1325,6 +1332,7 @@ void OBSBasic::applicationShutdown() noexcept
 
 	service = nullptr;
 	outputHandler.reset();
+	rwndClean->shutdown();
 
 	delete interaction;
 	delete properties;
@@ -1504,6 +1512,7 @@ int OBSBasic::ResetVideo()
 		obs_set_video_levels(sdr_white_level, hdr_nominal_peak_level);
 		OBSBasicStats::InitializeValues();
 		OBSProjector::UpdateMultiviewProjectors();
+		rwndClean->load();
 
 		if (!collections.empty()) {
 			const OBS::SceneCollection currentSceneCollection = OBSBasic::GetCurrentSceneCollection();

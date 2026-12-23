@@ -49,6 +49,10 @@ target_sources(
     rwnd/RwndChat.hpp
     rwnd/RwndChatClients.cpp
     rwnd/RwndChatClients.hpp
+    rwnd/RwndClean.cpp
+    rwnd/RwndClean.hpp
+    rwnd/RwndCleanDialog.cpp
+    rwnd/RwndCleanDialog.hpp
     rwnd/RwndImport.cpp
     rwnd/RwndImport.hpp
     rwnd/RwndMoments.cpp

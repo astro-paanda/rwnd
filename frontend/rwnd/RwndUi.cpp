@@ -163,6 +163,8 @@ RwndBar::RwndBar(QWidget *parent) : QFrame(parent)
 	shot = make("photo", {}, "rwndShot");
 	shot->setToolTip(tr("Take a screenshot"));
 	shot->setAccessibleName(shot->toolTip());
+	clean = make("clean", tr("Clean"), "rwndClean");
+	clean->setToolTip(tr("Record a clean picture while the stream keeps its overlays"));
 	split = make("split", tr("Split"), "rwndSplit");
 	split->setToolTip(tr("Carry on recording in a new file"));
 	pause = make("pause", tr("Pause"), "rwndPause");
@@ -173,6 +175,7 @@ RwndBar::RwndBar(QWidget *parent) : QFrame(parent)
 	row->addWidget(replay);
 	row->addWidget(save);
 	row->addWidget(shot);
+	row->addWidget(clean);
 	row->addStretch(1);
 	row->addWidget(split);
 	row->addWidget(pause);

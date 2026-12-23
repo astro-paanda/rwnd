@@ -17,6 +17,7 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ******************************************************************************/
 
+#include <rwnd/RwndClean.hpp>
 #include "OBSBasic.hpp"
 
 #include <qt-wrappers.hpp>
@@ -36,6 +37,7 @@ void OBSBasic::ResetOutputs()
 		outputHandler.reset();
 		outputHandler.reset(advOut ? CreateAdvancedOutputHandler(this) : CreateSimpleOutputHandler(this));
 
+		rwndClean->load();
 		emit ReplayBufEnabled(outputHandler->replayBuffer);
 
 		if (sysTrayReplayBuffer) {

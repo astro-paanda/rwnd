@@ -17,6 +17,7 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ******************************************************************************/
 
+#include <rwnd/RwndClean.hpp>
 #include "OBSBasic.hpp"
 
 #include <utility/display-helpers.hpp>
@@ -168,7 +169,7 @@ void OBSBasic::RenderMain(void *data, uint32_t, uint32_t)
 		if (source) {
 			obs_source_video_render(source);
 		}
-	} else {
+	} else if (!window->rwndClean->draw()) {
 		obs_render_main_texture_src_color_only();
 	}
 	gs_load_vertexbuffer(nullptr);
