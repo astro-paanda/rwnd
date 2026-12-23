@@ -1,6 +1,7 @@
 #include "AdvancedOutput.hpp"
 
 #include <rwnd/RwndClean.hpp>
+#include <rwnd/RwndSession.hpp>
 
 #include <utility/audio-encoders.hpp>
 #include <utility/StartMultiTrackVideoStreamingGuard.hpp>
@@ -89,7 +90,7 @@ AdvancedOutput::AdvancedOutput(OBSBasic *main_) : BasicOutputHandler(main_)
 	} else {
 		bool useReplayBuffer = config_get_bool(main->Config(), "AdvOut", "RecRB");
 		if (useReplayBuffer) {
-			replayBuffer = obs_output_create("replay_buffer", Str("ReplayBuffer"), nullptr, nullptr);
+			replayBuffer = obs_output_create("rwnd_rewind", Str("ReplayBuffer"), nullptr, nullptr);
 
 			if (!replayBuffer) {
 				throw "Failed to create replay buffer output "
@@ -820,6 +821,8 @@ bool AdvancedOutput::StartRecording()
 					  ffmpegRecording ? "FFFileNameWithoutSpace" : "RecFileNameWithoutSpace");
 		splitFile = config_get_bool(main->Config(), "AdvOut", "RecSplitFile");
 
+		const string sorted = rwndFolder(path);
+		path = sorted.c_str();
 		string strPath = GetRecordingFilename(path, recFormat, noSpace, overwriteIfExists, filenameFormat,
 						      ffmpegRecording);
 
@@ -913,6 +916,7 @@ bool AdvancedOutput::StartReplayBuffer()
 		obs_data_set_string(settings, "extension", ext.c_str());
 		obs_data_set_bool(settings, "allow_spaces", !noSpace);
 		obs_data_set_int(settings, "max_time_sec", rbTime);
+		obs_data_set_int(settings, "rewind_minutes", config_get_int(main->Config(), "RwndSession", "Minutes"));
 		obs_data_set_int(settings, "max_size_mb", usesBitrate ? 0 : rbSize);
 
 		obs_output_update(replayBuffer, settings);

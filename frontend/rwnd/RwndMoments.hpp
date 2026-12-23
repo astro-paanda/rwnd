@@ -9,6 +9,11 @@
 #include <QTimer>
 #include <QWidget>
 
+/* one picture out of a video, and how long it is */
+/* microseconds of picture in a file, or 0 */
+qint64 rwndLengthOf(const QString &path);
+QImage rwndFrameOf(const QString &path, qint64 &ms);
+
 class QLabel;
 class QLineEdit;
 class QListWidget;

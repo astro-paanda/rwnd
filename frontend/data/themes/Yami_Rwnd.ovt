@@ -210,7 +210,8 @@ QWidget {
     color: rgb(100,100,108);
 }
 
-#rwndBar #rwndShot {
+#rwndBar #rwndShot,
+#rwndBar #rwndSmall {
     padding: 6px 9px;
 }
 
@@ -430,6 +431,58 @@ QGroupBox > QLabel {
 
 #rwndSoft {
     color: var(--text_muted);
+}
+
+#rwndNotice {
+    background: rgb(20,28,44);
+    border: 1px solid rgb(32,48,80);
+    border-radius: 10px;
+}
+
+#rwndNotice QLabel {
+    color: rgb(205,221,255);
+}
+
+#rwndNotice[state="bad"] {
+    background: rgb(50,40,20);
+    border-color: rgb(77,59,24);
+}
+
+#rwndNotice[state="bad"] QLabel {
+    color: rgb(255,224,160);
+}
+
+#rwndPicture {
+    background: rgb(11,11,13);
+    border-radius: 8px;
+}
+
+#rwndTitle {
+    font-size: 15pt;
+    font-weight: bold;
+}
+
+#rwndHeading {
+    font-weight: bold;
+}
+
+#rwndCard {
+    background: var(--grey6);
+    border: 1px solid var(--border_color);
+    border-radius: 10px;
+}
+
+#rwndPages {
+    background: var(--grey6);
+    border: none;
+    border-right: 1px solid var(--border_color);
+    border-radius: 0px;
+    padding: 12px 8px;
+}
+
+#rwndPages::item {
+    border-radius: 8px;
+    padding-left: 10px;
 }
 
 #rwndPrimary {

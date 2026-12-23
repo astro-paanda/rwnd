@@ -1,6 +1,7 @@
 #include "SimpleOutput.hpp"
 
 #include <rwnd/RwndClean.hpp>
+#include <rwnd/RwndSession.hpp>
 
 #include <utility/audio-encoders.hpp>
 #include <utility/StartMultiTrackVideoStreamingGuard.hpp>
@@ -225,7 +226,7 @@ SimpleOutput::SimpleOutput(OBSBasic *main_) : BasicOutputHandler(main_)
 		const char *recFormat = config_get_string(main->Config(), "SimpleOutput", "RecFormat2");
 
 		if (useReplayBuffer) {
-			replayBuffer = obs_output_create("replay_buffer", Str("ReplayBuffer"), nullptr, nullptr);
+			replayBuffer = obs_output_create("rwnd_rewind", Str("ReplayBuffer"), nullptr, nullptr);
 
 			if (!replayBuffer) {
 				throw "Failed to create replay buffer output "
@@ -854,10 +855,12 @@ bool SimpleOutput::ConfigureRecording(bool updateReplayBuffer)
 		obs_data_set_string(settings, "extension", ext.c_str());
 		obs_data_set_bool(settings, "allow_spaces", !noSpace);
 		obs_data_set_int(settings, "max_time_sec", rbTime);
+		obs_data_set_int(settings, "rewind_minutes", config_get_int(main->Config(), "RwndSession", "Minutes"));
 		obs_data_set_int(settings, "max_size_mb", usingRecordingPreset ? rbSize : 0);
 	} else {
 		f = GetFormatString(filenameFormat, nullptr, nullptr);
-		string strPath = GetRecordingFilename(path, ffmpegOutput ? "avi" : format, noSpace, overwriteIfExists,
+		const string sorted = rwndFolder(path);
+		string strPath = GetRecordingFilename(sorted.c_str(), ffmpegOutput ? "avi" : format, noSpace, overwriteIfExists,
 						      f.c_str(), ffmpegOutput);
 		obs_data_set_string(settings, ffmpegOutput ? "url" : "path", strPath.c_str());
 		if (ffmpegOutput) {

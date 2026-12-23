@@ -18,6 +18,7 @@
 ******************************************************************************/
 
 #include "OBSBasic.hpp"
+#include <rwnd/RwndSession.hpp>
 
 #include <widgets/OBSBasicStats.hpp>
 
@@ -234,6 +235,32 @@ void OBSBasic::CreateHotkeys()
 				  obs_data_get_json(newData));
 	}
 
+	struct RwndKey {
+		const char *id;
+		QString name;
+		void (*press)(OBSBasic *);
+	};
+	static const RwndKey rwndKeys[] = {
+		{"Rwnd.Mark", tr("Mark this moment"), [](OBSBasic *b) { b->rwndSession->mark(); }},
+		{"Rwnd.Save120", tr("Save the last 2 minutes"), [](OBSBasic *b) { b->RwndSaveLast(120); }},
+		{"Rwnd.Save300", tr("Save the last 5 minutes"), [](OBSBasic *b) { b->RwndSaveLast(300); }},
+		{"Rwnd.Rewind", tr("Open Rewind"), [](OBSBasic *b) { b->RwndOpenRewind(); }},
+	};
+	for (const RwndKey &key : rwndKeys) {
+		const obs_hotkey_id id = obs_hotkey_register_frontend(
+			key.id, QT_TO_UTF8(key.name),
+			[](void *data, obs_hotkey_id, obs_hotkey_t *, bool pressed) {
+				if (pressed) {
+					/* a Stream Deck presses these from another thread */
+					OBSBasic *main = OBSBasic::Get();
+					QMetaObject::invokeMethod(main, [key = static_cast<const RwndKey *>(data), main] { key->press(main); });
+				}
+			},
+			const_cast<RwndKey *>(&key));
+		LoadHotkey(id, key.id);
+		rwndHotkeys.push_back(id);
+	}
+
 	if (vcamEnabled) {
 		vcamHotkeys = obs_hotkey_pair_register_frontend(
 			"OBSBasic.StartVirtualCam", Str("Basic.Main.StartVirtualCam"), "OBSBasic.StopVirtualCam",
@@ -323,6 +350,10 @@ void OBSBasic::ClearHotkeys()
 	obs_hotkey_unregister(addChapterHotkey);
 	obs_hotkey_pair_unregister(replayBufHotkeys);
 	obs_hotkey_unregister(saveReplayBufferHotkey);
+	for (const obs_hotkey_id id : rwndHotkeys) {
+		obs_hotkey_unregister(id);
+	}
+	rwndHotkeys.clear();
 	obs_hotkey_pair_unregister(vcamHotkeys);
 	obs_hotkey_pair_unregister(togglePreviewHotkeys);
 	obs_hotkey_pair_unregister(contextBarHotkeys);

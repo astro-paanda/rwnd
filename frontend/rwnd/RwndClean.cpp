@@ -461,11 +461,18 @@ void RwndClean::load()
 	emit changed();
 }
 
+void RwndClean::hold(const std::string &scene)
+{
+	std::lock_guard<std::recursive_mutex> l(lock);
+	held = scene;
+}
+
 void RwndClean::sleep(bool yes)
 {
 	std::lock_guard<std::recursive_mutex> l(lock);
 	asleep = yes;
 	if (yes) {
+		held.clear();
 		if (canvas) {
 			obs_canvas_set_channel(canvas, 0, nullptr);
 		}
@@ -568,8 +575,8 @@ void RwndClean::sync()
 	const bool draws = enabled && (running || watching || !only.empty());
 	OBSSourceAutoRelease target;
 	if (draws) {
-		if (!only.empty()) {
-			target = obs_get_source_by_uuid(only.c_str());
+		if (!held.empty() || !only.empty()) {
+			target = obs_get_source_by_uuid((held.empty() ? only : held).c_str());
 		}
 		if (!target || obs_source_removed(target)) {
 			target = obs_source_get_ref(live);

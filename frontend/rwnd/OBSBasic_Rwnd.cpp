@@ -4,8 +4,13 @@
 #include "RwndClean.hpp"
 #include "RwndCleanDialog.hpp"
 #include "RwndMoments.hpp"
+#include "RwndOutputs.hpp"
+#include "RwndRewindWindow.hpp"
+#include "RwndSession.hpp"
+#include "RwndSetup.hpp"
 #include "RwndUi.hpp"
 #include "RwndUpdate.hpp"
+#include "RwndWrapUp.hpp"
 
 #include <docks/OBSDock.hpp>
 #include <widgets/AudioMixer.hpp>
@@ -57,7 +62,10 @@ static QIcon dot(bool stop)
 void OBSBasic::InitRwnd()
 {
 	setProperty("class", "rwnd");
+	RwndRewind::registerOutput();
 	rwndClean = new RwndClean(this);
+	rwndSession = new RwndSession(this);
+	rwndOutputs = new RwndOutputs(this);
 
 	/* ---------- header, with every OBS menu under one button ---------- */
 	layout()->setMenuBar(nullptr);
@@ -81,6 +89,7 @@ void OBSBasic::InitRwnd()
 	rwndHeader->more->setMenu(all);
 
 	connect(rwndHeader->add, &QPushButton::clicked, ui->actionAddSource, &QAction::trigger);
+	connect(rwndHeader->setup, &QPushButton::clicked, this, [this] { RwndSetup(this).exec(); });
 	connect(rwndHeader->studio, &QToolButton::clicked, this, &OBSBasic::TogglePreviewProgramMode);
 	connect(this, &OBSBasic::PreviewProgramModeChanged, rwndHeader->studio, &QToolButton::setChecked);
 	connect(rwndHeader->preview, &QToolButton::clicked, this, &OBSBasic::TogglePreview);
@@ -93,6 +102,8 @@ void OBSBasic::InitRwnd()
 	ui->verticalLayout->setSpacing(8);
 	ui->verticalLayout->removeWidget(ui->contextContainer);
 	ui->verticalLayout->insertWidget(0, ui->contextContainer);
+	rwndNotice = new RwndNotice(ui->centralwidget);
+	ui->verticalLayout->insertWidget(0, rwndNotice);
 	ui->canvasEditor->setAttribute(Qt::WA_StyledBackground);
 	ui->previewLayout->setContentsMargins(8, 8, 8, 8);
 	rwndBar = new RwndBar(ui->centralwidget);
@@ -106,6 +117,23 @@ void OBSBasic::InitRwnd()
 	connect(b->shot, &QPushButton::clicked, this, &OBSBasic::ScreenshotScene);
 	connect(b->replay, &QPushButton::clicked, this, &OBSBasic::ReplayBufferActionTriggered);
 	connect(b->save, &QPushButton::clicked, this, &OBSBasic::ReplayBufferSave);
+	connect(b->look_, &QPushButton::clicked, this, &OBSBasic::RwndOpenRewind);
+	connect(b->mark, &QPushButton::clicked, rwndSession, &RwndSession::mark);
+	auto lengths = new QMenu(b);
+	for (const auto &[seconds, text] : {std::pair{30, tr("Save the last 30 seconds")}, std::pair{60, tr("Save the last minute")},
+					    std::pair{120, tr("Save the last 2 minutes")}, std::pair{300, tr("Save the last 5 minutes")},
+					    std::pair{600, tr("Save the last 10 minutes")}}) {
+		lengths->addAction(text, this, [this, seconds = seconds] { RwndSaveLast(seconds); });
+	}
+	b->save->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(b->save, &QWidget::customContextMenuRequested, lengths,
+		[b, lengths] { lengths->popup(b->save->mapToGlobal(QPoint(0, -lengths->sizeHint().height()))); });
+	connect(b->lengths, &QPushButton::clicked, lengths,
+		[b, lengths] { lengths->popup(b->save->mapToGlobal(QPoint(0, -lengths->sizeHint().height()))); });
+	connect(rwndSession, &RwndSession::wrapUp, this, [this](const QStringList &files) {
+		rwndNotice->show(files.size() == 1 ? tr("You recorded one file.") : tr("You recorded %1 files.").arg(files.size()),
+				 tr("Go through them"), [this, files] { (new RwndWrapUp(this, files))->show(); });
+	});
 	connect(b->live, &QPushButton::clicked, this, &OBSBasic::StreamActionTriggered);
 
 	connect(b->clean, &QPushButton::clicked, this, [this] { RwndCleanDialog(this).exec(); });
@@ -120,15 +148,29 @@ void OBSBasic::InitRwnd()
 	sides->setContentsMargins(0, 0, 0, 0);
 	sides->setSpacing(2);
 	auto group = new QButtonGroup(see);
-	for (const bool recording : {false, true}) {
+	for (const int which : {0, 1, 2}) {
+		const bool recording = which == 1;
 		auto side = new QToolButton(see);
-		side->setText(recording ? tr("Recording") : tr("Stream"));
-		side->setToolTip(recording ? tr("See what the recording gets") : tr("See what viewers get"));
+		side->setText(which == 2 ? tr("Vertical") : recording ? tr("Recording") : tr("Stream"));
+		side->setToolTip(which == 2  ? tr("See the vertical version")
+				 : recording ? tr("See what the recording gets")
+					     : tr("See what viewers get"));
 		side->setCheckable(true);
-		side->setChecked(!recording);
+		side->setChecked(!which);
 		group->addButton(side);
 		sides->addWidget(side);
-		connect(side, &QToolButton::clicked, this, [this, recording] { rwndClean->watch(recording); });
+		connect(side, &QToolButton::clicked, this, [this, which] {
+			rwndClean->watch(which == 1);
+			rwndOutputs->look(which == 2);
+			ui->preview->setAttribute(Qt::WA_TransparentForMouseEvents, which == 2);
+		});
+		if (which == 1) {
+			rwndRecSide = side;
+		} else if (which == 2) {
+			rwndTall = side;
+		} else {
+			rwndStreamSide = side;
+		}
 	}
 	ui->previewXContainer->layout()->addWidget(see);
 	see->hide();
@@ -200,21 +242,28 @@ void OBSBasic::InitRwnd()
 		b->save->setEnabled(on);
 		RwndBar::look(b->replay, on ? "on" : "");
 		const bool adv = !strcmp(config_get_string(activeConfiguration, "Output", "Mode"), "Advanced");
-		b->save->setText(tr("Save last %1 s")
-					 .arg(config_get_int(activeConfiguration, adv ? "AdvOut" : "SimpleOutput", "RecRBTime")));
-		b->replay->setToolTip(on ? tr("Rwnd is keeping the last moments. Press to stop.")
-					 : tr("Keep the last moments ready to save"));
-		b->save->setToolTip(on ? tr("Save what just happened") : tr("Turn Replay on first"));
+		const int n = int(config_get_int(activeConfiguration, adv ? "AdvOut" : "SimpleOutput", "RecRBTime"));
+		b->save->setText(n % 60 ? tr("Save last %1 s").arg(n) : tr("Save last %1 min").arg(n / 60));
+		b->lengths->setEnabled(on);
+		b->look_->setEnabled(on);
+		const int keeps = int(config_get_int(activeConfiguration, "RwndSession", "Minutes"));
+		b->replay->setToolTip(on ? tr("Rwnd is keeping the last %1 minutes. Press to stop.").arg(keeps)
+					 : tr("Keep the last %1 minutes on disk, ready to save").arg(keeps));
+		b->save->setToolTip(on ? tr("Save what just happened") : tr("Turn Rewind on first"));
 	};
 	connect(this, &OBSBasic::ReplayBufStarted, b, [saving] { saving(true); });
 	connect(this, &OBSBasic::ReplayBufStopped, b, [saving] { saving(false); });
 	connect(this, &OBSBasic::ReplayBufEnabled, b, [saving, b, this](bool on) {
 		b->replay->setVisible(on);
 		b->save->setVisible(on);
+		b->lengths->setVisible(on);
+		b->look_->setVisible(on);
 		saving(ReplayBufferActive());
 	});
 	b->replay->hide();
 	b->save->hide();
+	b->lengths->hide();
+	b->look_->hide();
 
 	/* ---------- docks ---------- */
 	setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
@@ -313,9 +362,50 @@ void OBSBasic::InitRwnd()
 void OBSBasic::StartRwnd()
 {
 	rwndChat->start();
+	rwndSession->start();
+	RwndCleanChanged();
 	ui->preview->setFocus();
 	UpdateRwndStatus();
 	RwndCheck(false);
+}
+
+void OBSBasic::RwndSaved(const QString &file)
+{
+	rwndSession->addFile(file);
+	rwndSession->play(0);
+	RwndMessage(tr("Saved %1.").arg(QFileInfo(file).completeBaseName()));
+}
+
+void OBSBasic::RwndSaveLast(int seconds)
+{
+	if (RwndRewind *r = RwndRewind::current()) {
+		r->saveLast(seconds);
+	} else {
+		rwndSession->play(1);
+		RwndMessage(tr("Turn on Rewind first."));
+	}
+}
+
+void OBSBasic::RwndOpenRewind()
+{
+	if (!rwndRewindWindow) {
+		rwndRewindWindow = new RwndRewindWindow(this);
+	}
+	rwndRewindWindow->show();
+	rwndRewindWindow->raise();
+	rwndRewindWindow->activateWindow();
+}
+
+/* the buffer reads its length when it saves, so a change counts at once */
+void OBSBasic::RwndSaveLength()
+{
+	const bool adv = !strcmp(config_get_string(activeConfiguration, "Output", "Mode"), "Advanced");
+	const int n = int(config_get_int(activeConfiguration, adv ? "AdvOut" : "SimpleOutput", "RecRBTime"));
+	if (outputHandler && outputHandler->replayBuffer) {
+		OBSDataAutoRelease s = obs_output_get_settings(outputHandler->replayBuffer);
+		obs_data_set_int(s, "max_time_sec", n);
+	}
+	emit ReplayBufEnabled(outputHandler && outputHandler->replayBuffer);
 }
 
 void OBSBasic::RwndRecordingEnded()
@@ -329,7 +419,15 @@ void OBSBasic::RwndCleanChanged()
 {
 	const bool on = rwndClean->on();
 	RwndBar::look(rwndBar->clean, !on ? "" : rwndClean->blocked().isEmpty() ? "on" : "bad");
-	rwndSee->setVisible(on);
+	const auto &places = rwndOutputs->all();
+	const bool tall = config_get_bool(activeConfiguration, "RwndTall", "Record") ||
+			  std::any_of(places.begin(), places.end(), [](const RwndPlace &p) { return p.on && p.vertical; });
+	rwndSee->setVisible(on || tall);
+	rwndRecSide->setVisible(on);
+	rwndTall->setVisible(tall);
+	if ((!tall && rwndOutputs->lookedAt()) || (!on && rwndRecSide->isChecked())) {
+		rwndStreamSide->click();
+	}
 	if (!on && rwndClean->watched()) {
 		rwndClean->watch(false);
 	}
@@ -448,6 +546,11 @@ void OBSBasic::UpdateRwndStatus()
 		}
 		parts << tr("Live ") + clock((now - rwndLiveSince) / 1000);
 		parts << QLocale().toString(rwndKbps) + " kbps";
+		if (const auto &also = rwndOutputs->live(); !also.empty()) {
+			const auto n = std::count_if(also.begin(), also.end(),
+						     [](const auto &x) { return x->state == RwndOutputs::On; });
+			parts << tr("%1 of %2 places").arg(n + 1).arg(also.size() + 1);
+		}
 		if (const int lost = obs_output_get_frames_dropped(stream)) {
 			parts << tr("%1 frames dropped").arg(lost);
 		}

@@ -48,6 +48,8 @@ target_link_libraries(
   obs-studio
   PRIVATE
     crypt32
+    version
+    winmm
     OBS::blake2
     OBS::updater-manifest
     OBS::w32-pthreads

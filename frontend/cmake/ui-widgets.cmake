@@ -59,10 +59,24 @@ target_sources(
     rwnd/RwndMoments.hpp
     rwnd/RwndNet.cpp
     rwnd/RwndNet.hpp
+    rwnd/RwndOutputs.cpp
+    rwnd/RwndOutputs.hpp
+    rwnd/RwndRewind.cpp
+    rwnd/RwndRewind.hpp
+    rwnd/RwndRewindWindow.cpp
+    rwnd/RwndRewindWindow.hpp
+    rwnd/RwndSession.cpp
+    rwnd/RwndSession.hpp
+    rwnd/RwndSetup.cpp
+    rwnd/RwndSetup.hpp
+    rwnd/RwndSound.cpp
+    rwnd/RwndSound.hpp
     rwnd/RwndUi.cpp
     rwnd/RwndUi.hpp
     rwnd/RwndUpdate.cpp
     rwnd/RwndUpdate.hpp
+    rwnd/RwndWrapUp.cpp
+    rwnd/RwndWrapUp.hpp
     rwnd/rwnd.qrc
     widgets/OBSBasicControls.cpp
     widgets/OBSBasicControls.hpp

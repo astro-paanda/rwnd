@@ -46,6 +46,8 @@
 #include <utility/WhatsNewInfoThread.hpp>
 #endif
 #include <rwnd/RwndClean.hpp>
+#include <rwnd/RwndOutputs.hpp>
+#include <rwnd/RwndSession.hpp>
 #include <rwnd/RwndUi.hpp>
 #include <widgets/AudioMixer.hpp>
 #include <widgets/OBSProjector.hpp>
@@ -744,6 +746,17 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_string(activeConfiguration, "RwndClean", "Format", "NV12");
 	config_set_default_string(activeConfiguration, "RwndClean", "Scene", "");
 
+	for (const char *on : {"AutoStart", "Folders", "Sounds", "Warn", "Suggest", "WrapUp"}) {
+		config_set_default_bool(activeConfiguration, "RwndSession", on, true);
+	}
+	for (const char *text : {"GameScene", "AwayScene", "NotGames", "SendTo"}) {
+		config_set_default_string(activeConfiguration, "RwndSession", text, "");
+	}
+	config_set_default_int(activeConfiguration, "RwndSession", "Minutes", 20);
+	config_set_default_string(activeConfiguration, "RwndTall", "Game", "");
+	config_set_default_string(activeConfiguration, "RwndTall", "Camera", "");
+	config_set_default_string(activeConfiguration, "RwndTall", "Style", "fill");
+
 	config_set_default_string(activeConfiguration, "Audio", "MonitoringDeviceId", "default");
 	config_set_default_string(activeConfiguration, "Audio", "MonitoringDeviceName",
 				  Str("Basic.Settings.Advanced.Audio.MonitoringDevice"
@@ -1331,7 +1344,9 @@ void OBSBasic::applicationShutdown() noexcept
 	ClearHotkeys();
 
 	service = nullptr;
+	rwndSession->shutdown();
 	outputHandler.reset();
+	rwndOutputs->shutdown();
 	rwndClean->shutdown();
 
 	delete interaction;
@@ -1827,7 +1842,10 @@ bool OBSBasic::promptToClose()
 
 	SetShowing(true);
 	QMessageBox::StandardButton button =
-		OBSMessageBox::question(this, QTStr("ConfirmExit.Title"), QTStr("ConfirmExit.Text"),
+		OBSMessageBox::question(this, QTStr("ConfirmExit.Title"),
+					RecordingActive() || StreamingActive()
+						? QTStr("ConfirmExit.Text")
+						: tr("Rewind is on. Closing Rwnd deletes what it kept."),
 					QMessageBox::StandardButtons(QMessageBox::Ok | QMessageBox::Cancel));
 
 	if (button == QMessageBox::Cancel) {

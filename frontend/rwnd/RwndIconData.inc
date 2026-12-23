@@ -35,4 +35,10 @@ static const struct { const char *name; const char *svg; } icons[] = {
 	{"rec", R"(<circle class="d" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>)"},
 	{"both", R"(<rect class="d" x="3.5" y="6" width="17" height="12" rx="3"/><path d="M12 6v12"/>)"},
 	{"clean", R"(<rect x="7.500" y="3.500" width="13" height="10" rx="2.500"/><path d="M16.500 17v.5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-5a3 3 0 0 1 1-2.200"/><circle class="d" cx="14" cy="8.500" r="1.800"/>)"},
+	{"back", R"(<path d="M14.5 6l-6 6 6 6"/>)"},
+	{"forward", R"(<path d="M9.5 6l6 6-6 6"/>)"},
+	{"down", R"(<path d="M7 10l5 5 5-5"/>)"},
+	{"flag", R"(<path d="M6 20.500V4"/><path class="d" d="M6 4.500h11.500l-2.500 4 2.500 4H6z"/>)"},
+	{"bolt", R"(<path class="d" d="M13.500 3L5 14h6l-1 7 8.500-11h-6z"/>)"},
+	{"sliders", R"(<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle class="d" cx="15" cy="8" r="2.800"/><circle class="d" cx="9" cy="16" r="2.800"/>)"},
 };

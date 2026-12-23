@@ -18,6 +18,7 @@
 ******************************************************************************/
 
 #include <rwnd/RwndClean.hpp>
+#include <rwnd/RwndOutputs.hpp>
 #include "OBSBasic.hpp"
 
 #include <utility/display-helpers.hpp>
@@ -154,7 +155,10 @@ void OBSBasic::RenderMain(void *data, uint32_t, uint32_t)
 
 	gs_ortho(-window->previewX, right, -window->previewY, bottom, -100.0f, 100.0f);
 
-	window->ui->preview->DrawOverflow();
+	const bool tall = window->rwndOutputs->lookedAt() && !window->IsPreviewProgramMode();
+	if (!tall) {
+		window->ui->preview->DrawOverflow();
+	}
 
 	/* --------------------------------------- */
 
@@ -169,6 +173,8 @@ void OBSBasic::RenderMain(void *data, uint32_t, uint32_t)
 		if (source) {
 			obs_source_video_render(source);
 		}
+	} else if (tall) {
+		window->rwndOutputs->draw(window->previewX, window->previewY, window->previewCX, window->previewCY);
 	} else if (!window->rwndClean->draw()) {
 		obs_render_main_texture_src_color_only();
 	}
@@ -178,6 +184,13 @@ void OBSBasic::RenderMain(void *data, uint32_t, uint32_t)
 
 	gs_ortho(-window->previewX, right, -window->previewY, bottom, -100.0f, 100.0f);
 	gs_reset_viewport();
+
+	if (tall) {
+		gs_projection_pop();
+		gs_viewport_pop();
+		GS_DEBUG_MARKER_END();
+		return;
+	}
 
 	uint32_t targetCX = window->previewCX;
 	uint32_t targetCY = window->previewCY;

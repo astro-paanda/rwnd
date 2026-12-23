@@ -17,6 +17,9 @@
 
 #include <rwnd/RwndClean.hpp>
 #include <rwnd/RwndImport.hpp>
+#include <rwnd/RwndOutputs.hpp>
+#include <rwnd/RwndSession.hpp>
+#include <rwnd/RwndSound.hpp>
 #include "OBSBasic.hpp"
 
 #include <dialogs/OBSMissingFiles.hpp>
@@ -1163,6 +1166,15 @@ void OBSBasic::Load(SceneCollection &collection)
 
 		CreateDefaultScene(!hasFirstRun);
 		SaveProject();
+		/* the options that start something count the first time too */
+		if (opt_start_recording && !safe_mode) {
+			QMetaObject::invokeMethod(this, &OBSBasic::StartRecording, Qt::QueuedConnection);
+			opt_start_recording = false;
+		}
+		if (opt_start_replaybuffer && !safe_mode) {
+			QMetaObject::invokeMethod(this, &OBSBasic::StartReplayBuffer, Qt::QueuedConnection);
+			opt_start_replaybuffer = false;
+		}
 		return;
 	}
 
@@ -1348,7 +1360,12 @@ void OBSBasic::LoadData(obs_data_t *data, SceneCollection &collection)
 	updateRemigrationMenuItem(collection.getCoordinateMode(), ui->actionRemigrateSceneCollection);
 
 	obs_missing_files_t *files = obs_missing_files_create();
-	obs_load_sources(sources, addMissingFiles, files);
+	/* apps with a volume of their own belong to no scene, so they need holding on to before the list is let go */
+	auto loaded = [](void *data, obs_source_t *source) {
+		RwndSound::keep(source);
+		addMissingFiles(data, source);
+	};
+	obs_load_sources(sources, loaded, files);
 
 	if (resetVideo) {
 		ResetVideo();
@@ -1390,6 +1407,7 @@ retryScene:
 	}
 
 	SetCurrentScene(curScene.Get(), true);
+	rwndOutputs->rebuildTall();
 
 	if (!curProgramScene) {
 		curProgramScene = std::move(curScene);
@@ -1584,6 +1602,8 @@ void OBSBasic::ClearSceneData()
 	}
 
 	rwndClean->sleep(true);
+	rwndOutputs->release();
+	rwndSession->release();
 
 	/* Reset VCam to default to clear its private scene and any references
 	 * it holds. It will be reconfigured during loading. */

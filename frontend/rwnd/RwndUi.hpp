@@ -21,18 +21,18 @@ class RwndHeader : public QFrame {
 	QLabel *status;
 
 public:
-	QPushButton *add, *update;
+	QPushButton *add, *setup, *update;
 	QToolButton *undo, *redo, *studio, *preview, *full, *settings, *more;
 	RwndHeader(QWidget *parent, QAction *undoAction, QAction *redoAction);
 	void setStatus(const QString &text);
 };
 
-/* Replay, save, screenshot on the left; go live and record on the right */
+/* Rewind, save, screenshot on the left; go live and record on the right */
 class RwndBar : public QFrame {
 	Q_OBJECT
 
 public:
-	QPushButton *replay, *save, *shot, *clean, *split, *pause, *live, *rec;
+	QPushButton *replay, *save, *lengths, *look_, *mark, *shot, *clean, *split, *pause, *live, *rec;
 	explicit RwndBar(QWidget *parent);
 	static void look(QPushButton *b, const char *state);
 };

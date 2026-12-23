@@ -12,6 +12,9 @@ class QLabel;
 class QPushButton;
 class QTableWidget;
 
+/* false when the profile already uses the advanced output */
+bool rwndAdvanced(OBSBasic *main);
+
 class RwndCleanDialog : public QDialog {
 	Q_OBJECT
 	struct Row {

@@ -5125,8 +5125,8 @@ void OBSBasicSettings::SimpleReplayBufferChanged()
 	bool streamQuality = qual == "Stream";
 	int abitrate = 0;
 
-	ui->simpleRBMegsMax->setVisible(!streamQuality);
-	ui->simpleRBMegsMaxLabel->setVisible(!streamQuality);
+	ui->simpleRBMegsMax->setVisible(false);
+	ui->simpleRBMegsMaxLabel->setVisible(false);
 
 	if (ui->simpleOutRecFormat->currentText().compare("flv") == 0 || streamQuality) {
 		abitrate = ui->simpleOutputABitrate->currentText().toInt();
@@ -5172,7 +5172,7 @@ void OBSBasicSettings::SimpleReplayBufferChanged()
 			ui->simpleRBEstimate->setText(
 				QTStr(ESTIMATE_TOO_LARGE_STR)
 					.arg(QString::number(int(memMB)), QString::number(int(memMaxMB))));
-			ui->simpleRBEstimate->setProperty("class", "text-warning");
+			ui->simpleRBEstimate->setProperty("class", "");
 		}
 	} else {
 		ui->simpleRBEstimate->setText(QTStr(ESTIMATE_UNKNOWN_STR));
@@ -5276,11 +5276,11 @@ void OBSBasicSettings::AdvReplayBufferChanged()
 			ui->advRBEstimate->setText(
 				QTStr(ESTIMATE_TOO_LARGE_STR)
 					.arg(QString::number(int(memMB)), QString::number(int(memMaxMB))));
-			ui->advRBEstimate->setProperty("class", "text-warning");
+			ui->advRBEstimate->setProperty("class", "");
 		}
 	} else {
-		ui->advRBMegsMax->setVisible(true);
-		ui->advRBMegsMaxLabel->setVisible(true);
+		ui->advRBMegsMax->setVisible(false);
+		ui->advRBMegsMaxLabel->setVisible(false);
 		ui->advRBMegsMax->setMaximum(memMaxMB);
 		ui->advRBEstimate->setText(QTStr(ESTIMATE_UNKNOWN_STR));
 	}

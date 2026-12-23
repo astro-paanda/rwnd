@@ -37,32 +37,10 @@ void OBSBasic::ReplayBufferActionTriggered()
 	}
 };
 
+/* a box in front of the game would be worse than the pause itself */
 void OBSBasic::ShowReplayBufferPauseWarning()
 {
-	auto msgBox = []() {
-		QMessageBox msgbox(App()->GetMainWindow());
-		msgbox.setWindowTitle(QTStr("Output.ReplayBuffer."
-					    "PauseWarning.Title"));
-		msgbox.setText(QTStr("Output.ReplayBuffer."
-				     "PauseWarning.Text"));
-		msgbox.setIcon(QMessageBox::Icon::Information);
-		msgbox.addButton(QMessageBox::Ok);
-
-		QCheckBox *cb = new QCheckBox(QTStr("DoNotShowAgain"));
-		msgbox.setCheckBox(cb);
-
-		msgbox.exec();
-
-		if (cb->isChecked()) {
-			config_set_bool(App()->GetUserConfig(), "General", "WarnedAboutReplayBufferPausing", true);
-			config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
-		}
-	};
-
-	bool warned = config_get_bool(App()->GetUserConfig(), "General", "WarnedAboutReplayBufferPausing");
-	if (!warned) {
-		QMetaObject::invokeMethod(App(), &OBSApp::Exec, Qt::QueuedConnection, msgBox);
-	}
+	RwndMessage(tr("Rewind waits while the recording is paused."));
 }
 
 void OBSBasic::StartReplayBuffer()
@@ -181,8 +159,6 @@ void OBSBasic::ReplayBufferSaved()
 	proc_handler_t *ph = obs_output_get_proc_handler(outputHandler->replayBuffer);
 	proc_handler_call(ph, "get_last_replay", &cd);
 	std::string path = calldata_string(&cd, "path");
-	QString msg = QTStr("Basic.StatusBar.ReplayBufferSavedTo").arg(QT_UTF8(path.c_str()));
-	ShowStatusBarMessage(msg);
 	lastReplay = path;
 	calldata_free(&cd);
 

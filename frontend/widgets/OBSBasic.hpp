@@ -191,6 +191,10 @@ class RwndChat;
 class RwndMoments;
 class RwndUpdate;
 class RwndClean;
+class RwndNotice;
+class RwndOutputs;
+class RwndRewindWindow;
+class RwndSession;
 
 class OBSBasic : public OBSMainWindow {
 	Q_OBJECT
@@ -250,9 +254,27 @@ private:
 
 	friend class SourceTreeItem;
 	friend class RwndCleanDialog;
+	friend class RwndOutputs;
+	friend class RwndRewindWindow;
+	friend class RwndSession;
+	friend class RwndSetup;
+	friend class RwndWrapUp;
+	friend void rwndSaid(const QString &, bool);
+	friend std::string rwndFolder(const char *);
+	QPointer<RwndRewindWindow> rwndRewindWindow;
+	QPointer<QToolButton> rwndTall, rwndRecSide, rwndStreamSide;
+	std::vector<obs_hotkey_id> rwndHotkeys;
 
 public:
 	RwndClean *rwndClean = nullptr;
+	RwndSession *rwndSession = nullptr;
+	RwndOutputs *rwndOutputs = nullptr;
+	QPointer<RwndNotice> rwndNotice;
+	void RwndSaved(const QString &file);
+	void RwndSaveLast(int seconds);
+	void RwndOpenRewind();
+	/* the Save button's length after it was changed */
+	void RwndSaveLength();
 	/* tells the clean picture once neither a recording nor the replay buffer needs it */
 	void RwndRecordingEnded();
 	QMenu *RwndShowMenu(QWidget *parent, obs_source_t *source);

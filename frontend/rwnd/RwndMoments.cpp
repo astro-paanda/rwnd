@@ -22,6 +22,7 @@
 #include <QStyledItemDelegate>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <algorithm>
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -31,8 +32,27 @@ extern "C" {
 
 #include "moc_RwndMoments.cpp"
 
+qint64 rwndLengthOf(const QString &path)
+{
+	qint64 us = 0;
+	AVFormatContext *file = nullptr;
+	if (avformat_open_input(&file, path.toUtf8().constData(), nullptr, nullptr) >= 0) {
+		if (avformat_find_stream_info(file, nullptr) >= 0 && file->duration > 0) {
+			us = file->duration;
+			for (unsigned i = 0; i < file->nb_streams; i++) {
+				const AVStream *s = file->streams[i];
+				if (s->codecpar->codec_type == AVMEDIA_TYPE_VIDEO && s->duration > 0) {
+					us = av_rescale_q(s->duration, s->time_base, {1, AV_TIME_BASE});
+				}
+			}
+		}
+		avformat_close_input(&file);
+	}
+	return us;
+}
+
 /* one frame from a second or so in, small, and how long the file is */
-static QImage frameOf(const QString &path, qint64 &ms)
+QImage rwndFrameOf(const QString &path, qint64 &ms)
 {
 	QImage out;
 	ms = 0;
@@ -273,8 +293,30 @@ void RwndMoments::refresh()
 	pool.clear();
 	const QStringList kinds{"*.mkv", "*.mp4", "*.mov", "*.flv", "*.ts", "*.webm", "*.avi", "*.m4v"};
 	QDir dir(folder);
-	const auto files = folder.isEmpty() ? QFileInfoList{}
-					    : dir.entryInfoList(kinds, QDir::Files | QDir::Readable, QDir::Time);
+	QFileInfoList files;
+	if (!folder.isEmpty()) {
+		files = dir.entryInfoList(kinds, QDir::Files | QDir::Readable, QDir::Time);
+		/* and the folders Rwnd sorts into: game, then date */
+		static const QRegularExpression day("^\\d{4}-\\d\\d-\\d\\d$");
+		QStringList watch{folder};
+		for (const QFileInfo &g : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
+			for (const QFileInfo &d : QDir(g.filePath()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
+				if (day.match(d.fileName()).hasMatch() && files.size() < 2000) {
+					files += QDir(d.filePath()).entryInfoList(kinds, QDir::Files | QDir::Readable, QDir::Time);
+					if (d.fileName() == QDate::currentDate().toString("yyyy-MM-dd")) {
+						watch << g.filePath() << d.filePath();
+					}
+				}
+			}
+		}
+		std::sort(files.begin(), files.end(),
+			  [](const QFileInfo &a, const QFileInfo &b) { return a.lastModified() > b.lastModified(); });
+		for (const QString &w : watch) {
+			if (!watcher.directories().contains(w)) {
+				watcher.addPath(w);
+			}
+		}
+	}
 	int shown = 0;
 	for (const QFileInfo &f : files) {
 		if (!f.fileName().contains(search->text().trimmed(), Qt::CaseInsensitive)) {
@@ -297,7 +339,7 @@ void RwndMoments::refresh()
 		}
 		pool.start([this, path, key] {
 			qint64 ms;
-			const QImage image = frameOf(path, ms);
+			const QImage image = rwndFrameOf(path, ms);
 			QMetaObject::invokeMethod(
 				this,
 				[this, path, key, image, ms] {

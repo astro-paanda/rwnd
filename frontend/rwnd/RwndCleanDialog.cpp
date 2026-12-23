@@ -230,7 +230,7 @@ void RwndCleanDialog::collect()
 			return true;
 		},
 		&both);
-	for (int i = 1; i <= 6; i++) {
+	for (int i = 1; i < MAX_CHANNELS; i++) {
 		OBSSourceAutoRelease s = obs_get_output_source(i);
 		if (s) {
 			add(s, true);
@@ -474,6 +474,31 @@ static OBSDataAutoRelease encoderSettings(const char *id, const QString &q, cons
 	return s;
 }
 
+/* separate tracks and encoders need OBS's advanced output; this carries the simple settings over */
+bool rwndAdvanced(OBSBasic *main)
+{
+	config_t *c = main->Config();
+	const std::filesystem::path folder = main->GetCurrentProfile().path;
+	if (!strcmp(config_get_string(c, "Output", "Mode"), "Advanced")) {
+		return false;
+	}
+	const char *se = get_simple_output_encoder(config_get_string(c, "SimpleOutput", "StreamEncoder"));
+	OBSDataAutoRelease e = obs_data_create();
+	obs_data_set_string(e, "rate_control", "CBR");
+	obs_data_set_int(e, "bitrate", int(config_get_uint(c, "SimpleOutput", "VBitrate")));
+	obs_data_set_int(e, "keyint_sec", 2);
+	obs_data_save_json_safe(e, (folder / "streamEncoder.json").u8string().c_str(), "tmp", "bak");
+	config_set_string(c, "AdvOut", "Encoder", se);
+	config_set_uint(c, "AdvOut", "Track1Bitrate", config_get_uint(c, "SimpleOutput", "ABitrate"));
+	config_set_string(c, "AdvOut", "RecFilePath", config_get_string(c, "SimpleOutput", "FilePath"));
+	config_set_string(c, "AdvOut", "RecFormat2", config_get_string(c, "SimpleOutput", "RecFormat2"));
+	config_set_bool(c, "AdvOut", "RecRB", config_get_bool(c, "SimpleOutput", "RecRB"));
+	config_set_int(c, "AdvOut", "RecRBTime", config_get_int(c, "SimpleOutput", "RecRBTime"));
+	config_set_int(c, "AdvOut", "TrackIndex", 1);
+	config_set_string(c, "Output", "Mode", "Advanced");
+	return true;
+}
+
 void RwndCleanDialog::apply()
 {
 	if (main->Active()) {
@@ -494,22 +519,7 @@ void RwndCleanDialog::apply()
 		config_set_uint(c, "Video", "OutputCY", uint64_t(out.height()));
 
 		const std::filesystem::path folder = main->GetCurrentProfile().path;
-		/* separate tracks and encoders need OBS's advanced output; carry the simple settings over */
-		if (strcmp(config_get_string(c, "Output", "Mode"), "Advanced") != 0) {
-			const char *se = get_simple_output_encoder(config_get_string(c, "SimpleOutput", "StreamEncoder"));
-			OBSDataAutoRelease e = obs_data_create();
-			obs_data_set_string(e, "rate_control", "CBR");
-			obs_data_set_int(e, "bitrate", int(config_get_uint(c, "SimpleOutput", "VBitrate")));
-			obs_data_set_int(e, "keyint_sec", 2);
-			obs_data_save_json_safe(e, (folder / "streamEncoder.json").u8string().c_str(), "tmp", "bak");
-			config_set_string(c, "AdvOut", "Encoder", se);
-			config_set_uint(c, "AdvOut", "Track1Bitrate", config_get_uint(c, "SimpleOutput", "ABitrate"));
-			config_set_string(c, "AdvOut", "RecFilePath", config_get_string(c, "SimpleOutput", "FilePath"));
-			config_set_string(c, "AdvOut", "RecFormat2", config_get_string(c, "SimpleOutput", "RecFormat2"));
-			config_set_bool(c, "AdvOut", "RecRB", config_get_bool(c, "SimpleOutput", "RecRB"));
-			config_set_int(c, "AdvOut", "RecRBTime", config_get_int(c, "SimpleOutput", "RecRBTime"));
-			config_set_int(c, "AdvOut", "TrackIndex", 1);
-			config_set_string(c, "Output", "Mode", "Advanced");
+		if (rwndAdvanced(main)) {
 			/* the simple mode's recording settings don't exist here */
 			if (q == "own") {
 				config_set_string(c, "RwndClean", "Quality", "near");
@@ -523,8 +533,6 @@ void RwndCleanDialog::apply()
 			config_set_string(c, "AdvOut", "RecType", "Standard");
 			config_set_string(c, "AdvOut", "RecEncoder", id);
 			config_set_int(c, "AdvOut", "RecRescaleFilter", OBS_SCALE_DISABLE);
-			/* Replay is held in memory, and this quality fills more of it */
-			config_set_int(c, "AdvOut", "RecRBSize", std::max<int64_t>(config_get_int(c, "AdvOut", "RecRBSize"), 2048));
 		}
 
 		/* where everything goes, and what each track is called in an editor */

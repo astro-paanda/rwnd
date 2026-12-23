@@ -25,6 +25,7 @@ class RwndClean : public QObject {
 	OBSCanvas canvas;
 	std::unique_ptr<RwndMirror> mirror;
 	bool asleep = false;
+	std::string held;           /* while viewers see another scene, or empty */
 	std::string only;           /* a scene to record whatever is live, or empty */
 	std::atomic_bool enabled = false, running = false, watching = false;
 	std::atomic<uint32_t> stream = 1; /* the audio tracks viewers hear */
@@ -46,6 +47,9 @@ public:
 	QString blocked() const;
 	uint32_t streamTracks() const { return stream; }
 	QSize size() const;
+
+	/* keeps recording this scene until it is called with nothing */
+	void hold(const std::string &scene);
 
 	/* what the recording's encoder should be fed */
 	video_t *feed();

@@ -18,6 +18,7 @@
 ******************************************************************************/
 
 #include <rwnd/RwndClean.hpp>
+#include <rwnd/RwndOutputs.hpp>
 #include "OBSBasic.hpp"
 
 #include <qt-wrappers.hpp>
@@ -38,6 +39,7 @@ void OBSBasic::ResetOutputs()
 		outputHandler.reset(advOut ? CreateAdvancedOutputHandler(this) : CreateSimpleOutputHandler(this));
 
 		rwndClean->load();
+		rwndOutputs->load();
 		emit ReplayBufEnabled(outputHandler->replayBuffer);
 
 		if (sysTrayReplayBuffer) {
