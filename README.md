@@ -1,19 +1,32 @@
 # Rwnd
 
-<img src="win/icon.png" width="96" align="right">
+Record, stream and clip your games on Windows. Rwnd is [OBS Studio](https://obsproject.com) 33 with a different window: a cleaner layout, Twitch, YouTube and Kick chat in one panel, and a list of your recordings and saved replays.
 
-A recording and streaming studio for Windows. It saves up to 8 separate audio tracks and keeps the last moments ready to clip.
+Everything OBS does is still there: its scenes, sources, filters, encoders, browser sources, plugins and settings.
 
 ## Install
 
-1. Download `Rwnd.exe` from the [latest release](../../releases/latest) and put it somewhere permanent, such as Documents. If Windows shows "Windows protected your PC", choose **More info → Run anyway** (the app isn't code-signed).
-2. If FFmpeg isn't installed, Rwnd offers to install it with `winget install Gyan.FFmpeg`.
+Download `Rwnd-Setup.exe` from [Releases](https://github.com/astro-paanda/rwnd/releases) and open it. It doesn't need administrator rights. Windows may warn that it doesn't recognise the app, because the installer isn't signed: choose **More info**, then **Run anyway**.
 
-Rwnd looks for new versions when it opens and every 4 hours. You can turn that off in **Settings → App**.
+The first time it opens, Rwnd offers to copy your scenes and settings from OBS Studio. It keeps its own copy in `%APPDATA%\Rwnd`, so OBS Studio stays as it was.
 
-## Releasing a new version
+## What's different from OBS Studio
 
-1. Change the number in `VERSION` and write what changed in `RELEASE_NOTES.md`.
-2. Push to `main`. GitHub builds `Rwnd.exe` and makes the release.
+- **Chat**: Twitch, YouTube and Kick messages in one list. Reading needs only your channel names. Sending to Twitch needs a sign-in; YouTube and Kick open their own chat pages for that.
+- **Moments**: recordings and replays with pictures, search, rename and delete.
+- **Replay** is on hand by default and keeps the last 30 seconds.
+- Records your main monitor at its own size and 60 fps from the start, using NVIDIA HEVC when the card has it.
+- Updates come from this page's releases.
+- It doesn't send logs or crash reports to the OBS Project.
 
-`./build.sh` makes `dist/Rwnd.exe` on Linux. `page/` is the app's interface, `win/` is the Windows program around it. Inter and JetBrains Mono are bundled under the SIL Open Font License (see `fonts/`).
+YouTube and Kick don't offer a public way to read chat without an app key, so Rwnd reads the same feeds their own chat pages use. If either site changes those, that chat stops until Rwnd is updated.
+
+## Build
+
+The window is in `frontend/`, and most of what Rwnd adds is in `frontend/rwnd/`. `.github/workflows/windows.yml` builds `Rwnd.exe` and puts it together with the OBS Project's own signed files of the same version. To build all of it yourself, follow the [OBS build instructions](https://github.com/obsproject/obs-studio/wiki/Building-OBS-Studio).
+
+## License and credits
+
+Rwnd is a changed version of OBS Studio 33.0.3, by the OBS Project and its [contributors](AUTHORS). It's free software under the [GNU General Public License, version 2 or later](COPYING), and comes with no warranty. The OBS Project didn't make Rwnd, doesn't endorse it and can't help with it: please report problems [here](https://github.com/astro-paanda/rwnd/issues). OBS's own readme is in [docs](docs/OBS-README.rst).
+
+The font is [Inter](https://rsms.me/inter), under the SIL Open Font License.

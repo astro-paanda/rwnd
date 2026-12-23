@@ -1,0 +1,7 @@
+<RCC>
+ <qresource prefix="/rwnd">
+  <file>rwnd.png</file>
+  <file>Inter.ttf</file>
+  <file>InterBold.ttf</file>
+ </qresource>
+</RCC>

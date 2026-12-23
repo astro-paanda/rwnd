@@ -1,5 +1,7 @@
-- Update Rwnd from inside the app: it finds new versions itself, or use Check for updates in the menu
-- Three ways to capture your screen, picked automatically, with a button to try another if the picture is black
-- Smoother live preview
-- Recording carries on in a new file if the capture is interrupted
-- Browse buttons, screenshots, alerts over your game, a countdown and more under Settings, App
+Rwnd is now built on OBS Studio 33.
+
+- Recording, streaming, sources, filters, encoders and plugins all come from OBS
+- Twitch, YouTube and Kick chat in one panel
+- Recordings and saved replays in one list, with pictures
+- Offers to copy your scenes and settings from OBS Studio the first time it opens
+- Has an installer now, so remove the old `Rwnd.exe`

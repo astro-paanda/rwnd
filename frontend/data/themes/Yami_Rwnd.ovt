@@ -1,0 +1,525 @@
+/* Rwnd's own look, on top of Yami. GPL-2.0-or-later. */
+
+@OBSThemeMeta {
+    name: 'Rwnd';
+    id: 'tv.astropanda.Rwnd';
+    extends: 'com.obsproject.Yami';
+    author: 'Astro Panda';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --grey1: rgb(58,58,65);
+    --grey2: rgb(50,50,56);
+    --grey3: rgb(42,42,47);
+    --grey4: rgb(36,36,41);
+    --grey5: rgb(32,32,36);
+    --grey6: rgb(23,23,26);
+    --grey7: rgb(15,15,17);
+    --grey8: rgb(11,11,13);
+
+    --blue1: rgb(143,182,255);
+    --blue2: rgb(76,141,255);
+    --blue3: rgb(47,111,224);
+    --blue4: rgb(38,88,178);
+    --blue5: rgb(29,66,133);
+    --blue6: rgb(20,45,91);
+
+    --green2: rgb(69,212,131);
+    --green5: rgb(24,66,43);
+    --yellow2: rgb(240,180,60);
+    --yellow5: rgb(77,59,24);
+    --red2: rgb(255,92,92);
+    --red5: rgb(84,34,36);
+
+    --text: rgb(236,236,240);
+    --text_light: rgb(255,255,255);
+    --text_muted: rgb(161,161,170);
+
+    --border_color: rgb(36,36,40);
+    --border_radius: 8px;
+    --border_radius_small: 4px;
+    --border_radius_large: 12px;
+
+    --input_bg: rgb(32,32,36);
+    --input_bg_hover: rgb(36,36,41);
+    --input_bg_focus: rgb(11,11,13);
+    --input_border: rgb(42,42,47);
+    --input_border_hover: rgb(58,58,65);
+    --input_border_focus: rgb(76,141,255);
+
+    --button_bg: rgb(32,32,36);
+    --button_bg_hover: rgb(42,42,47);
+    --button_bg_down: rgb(28,28,32);
+    --button_bg_disabled: rgb(23,23,26);
+    --button_border: rgb(42,42,47);
+    --button_border_hover: rgb(58,58,65);
+    --button_border_focus: rgb(76,141,255);
+
+    --list_item_bg_selected: rgb(42,42,47);
+    --list_item_bg_hover: rgb(32,32,36);
+
+    --scrollbar_size: 10px;
+    --scrollbar_bg: rgb(23,23,26);
+    --scrollbar_handle: rgb(50,50,56);
+    --scrollbar_border: rgb(58,58,65);
+
+    --separator_hover: rgb(58,58,65);
+}
+
+QWidget {
+    font-family: 'Inter', 'Segoe UI', 'Open Sans', sans-serif;
+}
+
+/* ---------- header ---------- */
+
+#rwndHeader {
+    background: var(--grey7);
+    border: none;
+}
+
+#rwndName {
+    font-size: 11pt;
+    font-weight: bold;
+    color: var(--text_light);
+}
+
+#rwndStatus {
+    font-size: 9pt;
+    color: var(--text_muted);
+}
+
+#rwndAdd {
+    height: 22px;
+    max-height: 22px;
+    padding: 6px 14px 6px 10px;
+    font-weight: bold;
+}
+
+#rwndUpdate {
+    height: 22px;
+    max-height: 22px;
+    padding: 6px 14px;
+    font-weight: bold;
+    color: var(--blue1);
+    background: rgb(24,34,52);
+    border-color: rgb(38,58,94);
+}
+
+#rwndUpdate:hover {
+    background: rgb(29,42,66);
+}
+
+.rwnd-tool {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0px;
+}
+
+.rwnd-tool:hover {
+    background: var(--grey3);
+    border-color: transparent;
+}
+
+.rwnd-tool:pressed {
+    background: rgb(28,28,32);
+}
+
+.rwnd-tool:focus {
+    background: transparent;
+    border-color: var(--blue2);
+}
+
+.rwnd-tool:focus:hover {
+    background: var(--grey3);
+}
+
+.rwnd-tool:disabled {
+    background: transparent;
+}
+
+.rwnd-tool:checked {
+    background: rgb(24,34,52);
+    border-color: transparent;
+}
+
+.rwnd-tool::menu-indicator {
+    image: none;
+}
+
+/* ---------- preview, source toolbar and controls ---------- */
+
+#canvasEditor {
+    background: var(--grey6);
+    border: 1px solid var(--border_color);
+    border-radius: 12px;
+}
+
+#contextContainer {
+    background: var(--grey6);
+    border: 1px solid var(--border_color);
+    border-radius: 12px;
+    margin: 0px;
+}
+
+#contextContainer QPushButton {
+    background: transparent;
+    border-color: transparent;
+}
+
+#contextContainer QPushButton:hover {
+    background: var(--grey3);
+}
+
+#contextContainer QPushButton:disabled {
+    color: rgb(90,90,98);
+}
+
+#rwndBar {
+    background: var(--grey6);
+    border: 1px solid var(--border_color);
+    border-radius: 12px;
+}
+
+#rwndBar QPushButton {
+    height: 24px;
+    max-height: 24px;
+    margin: 0px;
+    padding: 6px 14px 6px 10px;
+    font-weight: bold;
+    background: var(--grey3);
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+
+#rwndBar QPushButton:hover {
+    background: var(--grey2);
+}
+
+#rwndBar QPushButton:pressed {
+    background: rgb(28,28,32);
+}
+
+#rwndBar QPushButton:focus {
+    border-color: var(--blue2);
+}
+
+#rwndBar QPushButton:disabled {
+    background: rgb(28,28,32);
+    color: rgb(100,100,108);
+}
+
+#rwndBar #rwndShot {
+    padding: 6px 9px;
+}
+
+#rwndBar #rwndReplay[state="on"] {
+    background: rgb(24,34,52);
+    color: var(--blue1);
+}
+
+#rwndBar #rwndLive[state="on"] {
+    background: rgb(56,26,28);
+    color: rgb(255,128,128);
+}
+
+#rwndBar #rwndRec {
+    background: rgb(47,111,224);
+    color: rgb(255,255,255);
+    padding: 6px 18px 6px 12px;
+}
+
+#rwndBar #rwndRec:hover {
+    background: rgb(62,127,240);
+}
+
+#rwndBar #rwndRec:pressed {
+    background: rgb(38,88,178);
+}
+
+#rwndBar #rwndRec:focus {
+    border-color: rgb(255,255,255);
+}
+
+#rwndBar #rwndRec[state="on"] {
+    background: rgb(205,52,56);
+}
+
+#rwndBar #rwndRec[state="on"]:hover {
+    background: rgb(220,66,70);
+}
+
+/* ---------- docks ---------- */
+
+QMainWindow::separator {
+    width: 6px;
+    height: 6px;
+}
+
+#rwndCardTitle {
+    background: var(--grey6);
+    border: 1px solid var(--border_color);
+    border-bottom: none;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+#rwndPlainTitle {
+    background: var(--grey7);
+    border: none;
+}
+
+#rwndDockName {
+    font-size: 10pt;
+    font-weight: bold;
+    color: var(--text);
+    background: transparent;
+}
+
+QDockWidget::title {
+    background: var(--grey6);
+    border: 1px solid var(--border_color);
+    padding: 6px 10px;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+OBSDock > QWidget {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+OBSDock > #rwndChat,
+OBSDock > #rwndMoments {
+    background: var(--grey7);
+    border: none;
+}
+
+#scenesDock QListView,
+#sourcesDock QListView {
+    background: transparent;
+    border: none;
+    padding: 4px;
+}
+
+QListView::item:selected,
+QListWidget::item:selected,
+SourceTreeItem:selected {
+    background: var(--grey3);
+    border-color: transparent;
+}
+
+QListView::item:hover,
+QListWidget::item:hover {
+    background: var(--grey5);
+    border-color: transparent;
+}
+
+QListView::item:selected:hover,
+QListWidget::item:selected:hover {
+    background: var(--grey2);
+    border-color: transparent;
+}
+
+QListView::item:focus,
+QListWidget::item:focus,
+QListView::item:selected:focus,
+QListWidget::item:selected:focus {
+    border-color: var(--grey1);
+}
+
+QMenu {
+    background: rgb(28,28,32);
+    border-color: var(--grey3);
+    padding: 5px;
+}
+
+QMenu::item:selected {
+    background: var(--grey2);
+    border-color: transparent;
+}
+
+/* tabs across the top of the right side */
+
+QMainWindow > QTabBar {
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QMainWindow > QTabBar::tab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 7px 18px;
+    margin: 0px 4px 4px 0px;
+    color: var(--text_muted);
+}
+
+QMainWindow > QTabBar::tab:hover {
+    background: var(--grey5);
+    color: var(--text);
+}
+
+QMainWindow > QTabBar::tab:selected {
+    background: var(--grey3);
+    border-color: transparent;
+    color: var(--text_light);
+}
+
+QMainWindow > QTabBar::tab:focus {
+    border-color: var(--blue2);
+}
+
+/* ---------- chat and moments ---------- */
+
+/* docks and boxes have bold titles; what is in them is not */
+
+OBSDock > QWidget,
+QGroupBox > QLabel {
+    font-weight: normal;
+}
+
+#rwndMessages,
+#rwndMessages:hover,
+#rwndMessages:focus,
+#rwndMomentsList {
+    background: transparent;
+    border: none;
+    padding: 0px;
+}
+
+#rwndSoft {
+    color: var(--text_muted);
+}
+
+#rwndPrimary {
+    background: rgb(47,111,224);
+    border-color: transparent;
+    font-weight: bold;
+    color: rgb(255,255,255);
+}
+
+#rwndPrimary:hover {
+    background: rgb(62,127,240);
+}
+
+#rwndSend {
+    padding: 4px 8px;
+}
+
+.rwnd-chip {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 3px 6px 3px 2px;
+    color: var(--text_muted);
+    font-size: 9pt;
+}
+
+.rwnd-chip:hover {
+    background: var(--grey5);
+    color: var(--text);
+}
+
+/* ---------- audio ---------- */
+
+VolumeControl,
+VolumeMeter {
+    background: var(--grey6);
+}
+
+.btn-monitor {
+    qproperty-icon: url(theme:Rwnd/phones-off.svg);
+}
+
+.btn-monitor.checked {
+    qproperty-icon: url(theme:Rwnd/phones.svg);
+}
+
+QSlider::handle:horizontal {
+    width: 14px;
+    height: 14px;
+    margin: -5px 0;
+    border-radius: 5px;
+}
+
+/* ---------- icons ---------- */
+
+.indicator-visibility::indicator:checked,
+.indicator-visibility::indicator:checked:hover {
+    image: url(theme:Rwnd/visible.svg);
+}
+
+.indicator-visibility::indicator:unchecked,
+.indicator-visibility::indicator:unchecked:hover {
+    image: url(theme:Rwnd/hidden.svg);
+}
+
+.indicator-lock::indicator:checked,
+.indicator-lock::indicator:checked:hover {
+    image: url(theme:Rwnd/locked.svg);
+}
+
+.indicator-lock::indicator:unchecked,
+.indicator-lock::indicator:unchecked:hover {
+    image: url(theme:Rwnd/unlocked.svg);
+}
+
+QPushButton#sourcePropertiesButton {
+    qproperty-icon: url(theme:Rwnd/edit.svg);
+}
+
+QPushButton#sourceFiltersButton {
+    qproperty-icon: url(theme:Rwnd/filter.svg);
+}
+
+OBSBasic {
+    qproperty-imageIcon: url(theme:Rwnd/image.svg);
+    qproperty-colorIcon: url(theme:Rwnd/color.svg);
+    qproperty-slideshowIcon: url(theme:Rwnd/slideshow.svg);
+    qproperty-audioInputIcon: url(theme:Rwnd/mic.svg);
+    qproperty-audioOutputIcon: url(theme:Rwnd/speaker.svg);
+    qproperty-desktopCapIcon: url(theme:Rwnd/display.svg);
+    qproperty-windowCapIcon: url(theme:Rwnd/window.svg);
+    qproperty-gameCapIcon: url(theme:Rwnd/game.svg);
+    qproperty-cameraIcon: url(theme:Rwnd/camera.svg);
+    qproperty-textIcon: url(theme:Rwnd/text.svg);
+    qproperty-mediaIcon: url(theme:Rwnd/media.svg);
+    qproperty-browserIcon: url(theme:Rwnd/browser.svg);
+    qproperty-groupIcon: url(theme:Rwnd/group.svg);
+    qproperty-sceneIcon: url(theme:Rwnd/scene.svg);
+    qproperty-defaultIcon: url(theme:Rwnd/source.svg);
+    qproperty-audioProcessOutputIcon: url(theme:Rwnd/speaker.svg);
+}
+
+.btn-mute {
+    qproperty-icon: url(theme:Rwnd/speaker.svg);
+}
+
+.btn-mute.checked {
+    qproperty-icon: url(theme:Rwnd/muted.svg);
+}
+
+AudioMixer,
+#stackedMixerArea,
+#stackedMixerArea > QWidget,
+#hVolumeWidgets,
+#vVolumeWidgets {
+    background: var(--grey6);
+}
+
+QMainWindow > QTabBar {
+    qproperty-drawBase: 0;
+}
+
+#previewXContainer QPushButton {
+    border-color: transparent;
+    background: transparent;
+    min-width: 20px;
+    max-width: 20px;
+}
+
+#previewXContainer QPushButton:hover {
+    background: var(--grey3);
+}

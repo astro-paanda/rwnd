@@ -1,0 +1,100 @@
+name: Windows
+
+# Builds Rwnd's window (Rwnd.exe) from this source, puts it together with the OBS Project's own
+# signed build of the same version, tries it, and makes the installer.
+# Run it by hand with "release" ticked to publish the version in RWND_VERSION.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish this version as a release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  OBS: 33.0.3
+  OBS_SHA256: 18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: |
+          cmake --preset windows-x64 -DOBS_VERSION_OVERRIDE=$env:OBS -DRWND_FRONTEND_ONLY=ON `
+            -DENABLE_AJA=OFF -DENABLE_DECKLINK=OFF -DENABLE_VLC=OFF -DENABLE_WEBRTC=OFF -DENABLE_VST=OFF `
+            -DENABLE_QSV11=OFF -DENABLE_NVENC=OFF -DENABLE_NEW_MPEGTS_OUTPUT=OFF -DENABLE_WHATSNEW=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Build
+        run: |
+          cmake --build build_x64 --config RelWithDebInfo --target obs-studio --parallel -- /consoleLoggerParameters:Summary /noLogo
+          exit $LASTEXITCODE
+
+      - name: Put it together
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "OBS-Studio-$env:OBS-Windows-x64.zip"
+          curl.exe -fsSL -o $zip "https://github.com/obsproject/obs-studio/releases/download/$env:OBS/$zip"
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:OBS_SHA256) { throw 'The OBS download does not match' }
+          Expand-Archive $zip app
+          $built = 'build_x64/rundir/RelWithDebInfo'
+          Copy-Item "$built/bin/64bit/Rwnd.exe" app/bin/64bit/
+          Remove-Item app/bin/64bit/obs64.exe
+          # the window's own data: themes, wording, icons
+          Copy-Item frontend/data/* app/data/obs-studio/ -Recurse -Force
+          Copy-Item COPYING app/LICENSE.txt
+          Copy-Item frontend/rwnd/Inter-LICENSE.txt app/Inter-LICENSE.txt
+          Get-ChildItem app -Recurse -Include *.pdb | Remove-Item
+          Get-ChildItem app | Out-String
+
+      - name: Try it
+        run: ./rwnd/try.ps1 app
+
+      - name: Keep what the test saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test
+          path: test/
+
+      - name: Make the installer
+        run: |
+          $v = (Get-Content RWND_VERSION -TotalCount 1).Trim()
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis -y --no-progress | Out-Null }
+          & $nsis /V2 "/DVERSION=$v" "/DFILES=$pwd\app" "/DOUT=$pwd\Rwnd-Setup.exe" "/DROOT=$pwd" rwnd\rwnd.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-FileHash Rwnd-Setup.exe
+
+      - name: Install, start and uninstall
+        run: ./rwnd/try-setup.ps1 Rwnd-Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rwnd-Setup
+          path: Rwnd-Setup.exe
+
+      - name: Publish
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content RWND_VERSION -TotalCount 1).Trim()
+          # a draft first, so nobody is offered a release that has no file yet
+          gh release create "v$v" Rwnd-Setup.exe --title "Version $($v -replace '\.0$','')" --notes-file RELEASE_NOTES.md --draft --target $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release edit "v$v" --draft=false --latest

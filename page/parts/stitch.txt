@@ -1,5 +1,0 @@
-async function stitch(dir,files,out,names,codec,marks){
-  const id=uid(),lst=J(dir,`l${id}.txt`),a=['-hide_banner','-loglevel','warning','-y','-f','concat','-safe','0','-i',lst];await D.fs.writeFile(lst,files.map(f=>`file '${f}'`).join('\n')+'\n','utf8');
-  if(marks?.length){const m=J(dir,`m${id}.txt`),pts=[0,...marks.map(x=>Math.round(x*1000)).filter(x=>x>0)];await D.fs.writeFile(m,';FFMETADATA1\n'+pts.map((x,i)=>`[CHAPTER]\nTIMEBASE=1/1000\nSTART=${x}\nEND=${Math.max(x+1,pts[i+1]??files.length*SEG*1000)}\ntitle=${i?'Moment '+i:'Start'}\n`).join(''),'utf8');a.push('-f','ffmetadata','-i',m,'-map_chapters','1')}
-  const mkv=/mkv$/.test(out);a.push('-map','0','-c','copy');if(!mkv&&/hevc|265/.test(codec||''))a.push('-tag:v','hvc1');names.forEach((n,i)=>a.push(`-metadata:s:a:${i}`,(mkv?'title=':'handler_name=')+n));if(!mkv)a.push('-movflags','+faststart');a.push(out);
-  const r=await run(a);if(r.code!==0||!await D.fs.exists(out))throw new Error(lastLine(r.err)||'the footage could not be joined')}

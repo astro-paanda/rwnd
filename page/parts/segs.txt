@@ -1,2 +1,0 @@
-async function readSegs(s){const txt=await D.fs.readFile(J(s.dir,'segs.csv'),'utf8').catch(()=>'');
-  for(const r of txt.split(/\r?\n/).filter(Boolean).slice(s.seen)){const m=/^"?(.+?)"?,([\d.]+),([\d.]+)$/.exec(r);if(!m)break;s.seen++;const f=m[1].split(/[\\/]/).pop(),n=(await D.fs.stat(J(s.dir,f)).catch(()=>({size:0}))).size;s.bytes+=n;s.segs.push({f,a:+m[2],b:+m[3],n})}}
