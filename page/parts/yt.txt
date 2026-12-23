@@ -1,0 +1,5 @@
+async function ytStart(o){
+  let st=(await api('yt','GET','liveStreams?part=cdn,snippet&mine=true&maxResults=50')).items?.find(s=>s.snippet.title==='Rwnd');
+  st??=await api('yt','POST','liveStreams?part=snippet,cdn,contentDetails',{snippet:{title:'Rwnd'},cdn:{frameRate:'variable',resolution:'variable',ingestionType:'rtmp'},contentDetails:{isReusable:true}});
+  const b=await api('yt','POST','liveBroadcasts?part=snippet,status,contentDetails',{snippet:{title:o.title,scheduledStartTime:new Date(Date.now()+5000).toISOString()},status:{privacyStatus:o.priv,selfDeclaredMadeForKids:o.kids},contentDetails:{enableAutoStart:true,enableAutoStop:true}});
+  await api('yt','POST',`liveBroadcasts/bind?id=${b.id}&streamId=${st.id}&part=id`);acc.yt.key=st.cdn.ingestionInfo.streamName;ytChat(b.snippet.liveChatId);return st.cdn.ingestionInfo.ingestionAddress+'/'+acc.yt.key}

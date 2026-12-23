@@ -1,0 +1,55 @@
+name: Release
+
+# Builds Rwnd.exe and publishes a GitHub release whenever VERSION
+# changes to a number that hasn't been released yet. The app's updater reads these releases.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: v
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "short=${V%.0}" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether this version is already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the C# compiler
+        if: steps.check.outputs.exists == 'false'
+        run: sudo apt-get update -q && sudo apt-get install -y -q mono-mcs mono-devel binutils-mingw-w64-x86-64
+
+      - name: Build
+        if: steps.check.outputs.exists == 'false'
+        run: ./build.sh
+
+      - name: Publish release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # made as a draft first, so nobody is offered a release that has no file yet
+          gh release create "v${{ steps.v.outputs.version }}" dist/Rwnd.exe \
+            --title "Version ${{ steps.v.outputs.short }}" \
+            --notes-file RELEASE_NOTES.md --draft
+          gh release edit "v${{ steps.v.outputs.version }}" --draft=false --latest

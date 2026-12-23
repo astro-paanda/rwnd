@@ -1,0 +1,1 @@
+async function thumb(c){const t=J(dot,`t${uid()}.jpg`),r=await run(['-hide_banner','-loglevel','error','-y','-ss','1','-i',c.file,'-frames:v','1','-vf','scale=240:-2','-q:v','5',t]);if(r.code===0){c.thumb='data:image/jpeg;base64,'+await D.fs.readFile(t,'base64').catch(()=>'');await D.fs.rm(t,{force:true}).catch(()=>{})}}
