@@ -141,9 +141,10 @@ void RwndOutputs::goLive()
 							x->why = code == OBS_OUTPUT_INVALID_STREAM || code == OBS_OUTPUT_BAD_PATH
 									 ? tr("the address or key isn’t right")
 									 : tr("it couldn’t connect");
-							rwndSaid(tr("%1 isn’t live: %2. Your other streams go on.")
-									 .arg(x->place.name, x->why),
-								 true);
+							self->main->rwndNotice->show(tr("%1 isn’t live: %2. Your other streams go on.")
+											     .arg(x->place.name, x->why),
+										     tr("Try again"), [self, o] { self->retry(o); }, true);
+							self->main->rwndSession->play(1);
 						}
 						emit self->changed();
 					}
@@ -162,6 +163,22 @@ void RwndOutputs::goLive()
 		streams.push_back(std::move(s));
 	}
 	emit changed();
+}
+
+void RwndOutputs::retry(obs_output_t *output)
+{
+	if (!main->StreamingActive()) {
+		return;
+	}
+	for (auto &s : streams) {
+		if (s->output.Get() == output && s->state == Failed && !obs_output_active(output)) {
+			s->state = obs_output_start(output) ? Connecting : Failed;
+			if (s->state == Failed) {
+				rwndSaid(tr("%1 couldn’t start.").arg(s->place.name), true);
+			}
+			emit changed();
+		}
+	}
 }
 
 void RwndOutputs::endLive()
@@ -236,11 +253,27 @@ void RwndOutputs::addFile(obs_canvas_t *canvas, obs_scene_t *scene, const QStrin
 	}
 	obs_encoder_set_video(e->video, picture);
 	obs_output_set_video_encoder(e->output, e->video);
-	/* the recording's first sound comes along, which lets an editor line the files up by ear too */
+	/* The first sound track of the recording comes along, so the file can be used by itself and lined up by
+	 * ear. It is encoded again for this file: an encoder shared with the recording stops when the recording
+	 * pauses, and this file then can't pause with it, so its picture went on without sound. One track keeps
+	 * that extra work small; the other tracks are in the recording, which the Premiere sheet lines up. */
 	for (size_t i = 0; i < MAX_OUTPUT_AUDIO_ENCODERS; i++) {
-		if (obs_encoder_t *a = obs_output_get_audio_encoder(first, i)) {
-			obs_output_set_audio_encoder(e->output, a, i);
+		obs_encoder_t *a = obs_output_get_audio_encoder(first, i);
+		if (!a) {
+			continue;
 		}
+		OBSDataAutoRelease as = obs_encoder_get_settings(a), acopy = obs_data_create();
+		obs_data_apply(acopy, as);
+		OBSEncoderAutoRelease own = obs_audio_encoder_create(obs_encoder_get_id(a),
+								     QT_TO_UTF8(QString("Rwnd %1 sound").arg(label)), acopy,
+								     obs_encoder_get_mixer_index(a), nullptr);
+		if (!own) {
+			continue;
+		}
+		obs_encoder_set_audio(own, obs_get_audio());
+		obs_output_set_audio_encoder(e->output, own, 0);
+		e->sound.push_back(std::move(own));
+		break;
 	}
 	obs_output_add_packet_callback(
 		e->output,
@@ -318,7 +351,8 @@ void RwndOutputs::stopFiles()
 	auto wait = new QTimer(this);
 	connect(wait, &QTimer::timeout, this, [this, ending, wait, n = 0]() mutable {
 		const bool busy = std::any_of(ending->begin(), ending->end(), [](auto &f) { return obs_output_active(f->output); });
-		if (busy && ++n < 100) {
+		/* a busy PC needs a while to write the last second; cutting in sooner would lose it */
+		if (busy && ++n < 600) {
 			return;
 		}
 		for (auto &f : *ending) {
@@ -336,7 +370,9 @@ void RwndOutputs::stopFiles()
 void RwndOutputs::pauseFiles(bool yes)
 {
 	for (auto &f : files) {
-		obs_output_pause(f->output, yes);
+		if (obs_output_active(f->output) && !obs_output_pause(f->output, yes)) {
+			blog(LOG_WARNING, "[Rwnd] '%s' didn't %s with the recording", QT_TO_UTF8(f->path), yes ? "pause" : "go on");
+		}
 	}
 }
 
@@ -561,8 +597,9 @@ void RwndOutputs::shutdown()
 	}
 	files.clear();
 	tallStream = nullptr;
-	for (QObject *t : children()) {
-		delete t; /* timers that hold on to outputs */
+	const QObjectList timers = children(); /* a copy: deleting one changes the list */
+	for (QObject *t : timers) {
+		delete t; /* they hold on to outputs */
 	}
 	release();
 	std::lock_guard<std::mutex> l(pointer);

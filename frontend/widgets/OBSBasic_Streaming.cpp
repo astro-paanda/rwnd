@@ -17,6 +17,7 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ******************************************************************************/
 
+#include <rwnd/RwndSession.hpp>
 #include "OBSBasic.hpp"
 
 #include <components/UIValidation.hpp>
@@ -371,6 +372,24 @@ void OBSBasic::StreamingStop(int code, QString last_error)
 		QString msg = last_error.isEmpty() ? QTStr("Output.StreamEncodeError.Msg")
 						   : QTStr("Output.StreamEncodeError.Msg.LastError").arg(last_error);
 		OBSMessageBox::information(this, QTStr("Output.StreamEncodeError.Title"), msg);
+
+	} else if (rwndNotice && (code == OBS_OUTPUT_CONNECT_FAILED || code == OBS_OUTPUT_DISCONNECTED ||
+				  code == OBS_OUTPUT_INVALID_STREAM || code == OBS_OUTPUT_BAD_PATH)) {
+		/* Rwnd: no box in the way of the game. A line at the top says what happened, with a way to try again. */
+		blog(LOG_WARNING, "[Rwnd] Stream ended: %s", errorMessage->array);
+		const QString why = code == OBS_OUTPUT_DISCONNECTED ? tr("the connection dropped")
+				    : code == OBS_OUTPUT_CONNECT_FAILED ? tr("it couldn’t connect")
+									: tr("the address or stream key isn’t right");
+		const QString rest = outputHandler && outputHandler->RecordingActive() ? tr(" Your recording goes on.")
+										       : QString();
+		rwndNotice->show(tr("You’re not live: %1.%2").arg(why, rest), tr("Try again"),
+				 [this] { StartStreaming(); }, true);
+		if (rwndSession) {
+			rwndSession->play(1);
+		}
+		if (!isVisible()) {
+			SysTrayNotify(QT_UTF8(errorDescription), QSystemTrayIcon::Warning);
+		}
 
 	} else if (code != OBS_OUTPUT_SUCCESS && isVisible()) {
 		OBSMessageBox::information(this, QTStr("Output.ConnectFail.Title"), QT_UTF8(errorMessage));

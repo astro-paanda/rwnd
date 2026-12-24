@@ -37,6 +37,7 @@ private:
 		OBSCanvas canvas;
 		OBSScene scene;
 		OBSEncoderAutoRelease video;
+		std::vector<OBSEncoderAutoRelease> sound;
 		OBSOutputAutoRelease output;
 		RwndOutputs *self = nullptr;
 		bool told = false;
@@ -78,6 +79,10 @@ public:
 	const std::vector<RwndPlace> &all() const { return places; }
 	const std::vector<std::unique_ptr<Stream>> &live() const { return streams; }
 	void setPlaces(std::vector<RwndPlace> list);
+	/* true while extra files are still being finished */
+	bool closingFiles() const { return !closing.expired(); }
+	/* starts a place again that fell away while the main stream went on */
+	void retry(obs_output_t *output);
 	void look(bool yes);
 	bool lookedAt() const { return looking; }
 	/* draws the vertical picture into the preview's area */

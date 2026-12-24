@@ -211,13 +211,8 @@ void OBSBasic::InitRwnd()
 		b->rec->setText(tr("Stop"));
 		RwndBar::look(b->rec, "on");
 		b->pause->setVisible(pausable);
-		calldata_t cd = {0};
-		proc_handler_t *ph = outputHandler && outputHandler->fileOutput
-					     ? obs_output_get_proc_handler(outputHandler->fileOutput)
-					     : nullptr;
-		OBSDataAutoRelease s = ph ? obs_output_get_settings(outputHandler->fileOutput) : nullptr;
+		OBSDataAutoRelease s = outputHandler && outputHandler->fileOutput ? obs_output_get_settings(outputHandler->fileOutput) : nullptr;
 		b->split->setVisible(s && obs_data_get_bool(s, "split_file"));
-		calldata_free(&cd);
 		UpdateRwndStatus();
 	});
 	auto paused = [b](bool on) {

@@ -108,6 +108,10 @@ QString download(const QString &url, const QString &path, QByteArray &sha256, co
 	}
 	char error[CURL_ERROR_SIZE] = {};
 	CURL *c = curl_easy_init();
+	if (!c) {
+		s.file.remove();
+		return "Could not start a connection.";
+	}
 	common(c, error);
 	const QByteArray u = url.toUtf8();
 	curl_easy_setopt(c, CURLOPT_URL, u.constData());

@@ -58,6 +58,8 @@ class RwndRewind {
 	uint64_t bytes = 0, wrote = 0;
 	int number = 0;
 	bool active = false, quit = false, trouble = false;
+	bool gap = false, tight = false; /* picture packets were skipped; the drive is nearly full */
+	int turn = 0;
 
 	bool describe();
 	void write();

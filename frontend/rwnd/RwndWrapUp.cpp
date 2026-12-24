@@ -181,6 +181,11 @@ void RwndWrapUp::finish()
 				stuck << f.fileName();
 			} else {
 				gone << r.path;
+				/* the Premiere file of a recording that is gone has nothing left to open */
+				const QString sheet = f.path() + "/" + f.completeBaseName() + " (Premiere).xml";
+				if (QFileInfo::exists(sheet)) {
+					QFile::moveToTrash(sheet);
+				}
 			}
 			continue;
 		}

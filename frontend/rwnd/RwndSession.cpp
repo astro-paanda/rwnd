@@ -164,8 +164,12 @@ static bool neverGame(const QString &exe, const QString &also)
 		"photoshop.exe", "powerpnt.exe", "applicationframehost.exe", "searchhost.exe", "startmenuexperiencehost.exe",
 		"shellexperiencehost.exe", "lockapp.exe", "steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe",
 		"battle.net.exe", "eadesktop.exe", "nvidia app.exe", "snippingtool.exe", "wallpaper32.exe", "wallpaper64.exe",
-		"zoom.exe", "ms-teams.exe", "code.exe", "windowsterminal.exe", "claude.exe", "video.ui.exe", "netflix.exe"};
-	return exe.isEmpty() || known.contains(exe.toLower()) || also.split('|').contains(exe, Qt::CaseInsensitive);
+		"zoom.exe", "ms-teams.exe", "code.exe", "windowsterminal.exe", "claude.exe", "video.ui.exe", "netflix.exe",
+		"logonui.exe", "mstsc.exe", "wmplayer.exe", "microsoft.media.player.exe", "potplayermini64.exe", "kodi.exe",
+		"plex.exe", "resolve.exe", "streamlabs obs.exe", "medal.exe", "parsecd.exe", "moonlight.exe", "vmconnect.exe"};
+	/* a screen saver is a full-screen program too */
+	return exe.isEmpty() || exe.endsWith(".scr", Qt::CaseInsensitive) || known.contains(exe.toLower()) ||
+	       also.split('|').contains(exe, Qt::CaseInsensitive);
 }
 
 /* "Call of Duty®" and "Battlefield™ 6: Redsec" have to work as folder names */
@@ -226,9 +230,19 @@ RwndSession::RwndSession(OBSBasic *main_) : QObject(main_), main(main_)
 	connect(main, &OBSBasic::RecordingStopped, this, [this] {
 		if (!take.path.isEmpty()) {
 			addFile(take.path);
-			/* the extra files need a moment to close */
+			/* the extra files have to be whole first, or the editor is told they are empty */
 			const int64_t end = RwndRewind::now();
-			QTimer::singleShot(1500, this, [this, t = take, m = marks, end] { writeMarkers(t, m, end); });
+			auto wait = new QTimer(this);
+			connect(wait, &QTimer::timeout, this, [this, wait, t = take, m = marks, end, n = 0]() mutable {
+				if (main && main->rwndOutputs->closingFiles() && ++n < 260) {
+					return;
+				}
+				wait->deleteLater();
+				if (main) {
+					writeMarkers(t, m, end);
+				}
+			});
+			wait->start(250);
 			take = {};
 		}
 		startedRecording = false;
@@ -396,7 +410,7 @@ void RwndSession::guard(const RwndApp &front)
 	}
 	const std::string to = config_get_string(main->Config(), "RwndSession", "AwayScene");
 	OBSSourceAutoRelease there = to.empty() ? nullptr : obs_get_source_by_uuid(to.c_str());
-	OBSSourceAutoRelease now = obs_scene_get_ref(main->GetCurrentScene()) ? obs_scene_get_source(main->GetCurrentScene()) : nullptr;
+	const OBSSource now = obs_scene_get_source(main->GetCurrentScene());
 	if (!there || !now || there.Get() == now.Get()) {
 		return;
 	}
@@ -448,6 +462,7 @@ void RwndSession::openEars()
 		auto e = std::make_unique<Ear>();
 		e->source = s;
 		e->mic = isMic(s);
+		e->since = RwndRewind::now();
 		e->voice = isVoice(s);
 		e->meter = obs_volmeter_create(OBS_FADER_LOG);
 		obs_volmeter_add_callback(
@@ -535,7 +550,7 @@ void RwndSession::warn()
 		quietSince = now;
 	}
 	for (auto &e : ears) {
-		if (e->mic && !e->heard && !saidQuiet && now - quietSince > 25 * 1000000LL) {
+		if (e->mic && !e->heard && !saidQuiet && now - std::max(quietSince, e->since) > 25 * 1000000LL) {
 			saidQuiet = true;
 			const bool muted = obs_source_muted(e->source);
 			const std::string uuid = obs_source_get_uuid(e->source);
@@ -603,9 +618,30 @@ void RwndSession::mark()
 
 /* ---------- sounds ---------- */
 
+/* true when a sound from this PC would end up in the recording, the stream or Rewind */
+bool RwndSession::recorded() const
+{
+	if (!main->RecordingActive() && !main->StreamingActive() && !main->ReplayBufferActive()) {
+		return false;
+	}
+	bool yes = false;
+	obs_enum_sources(
+		[](void *p, obs_source_t *s) {
+			const char *id = obs_source_get_unversioned_id(s);
+			if ((!strcmp(id, "wasapi_output_capture") || !strcmp(id, "pulse_output_capture")) && obs_source_active(s) &&
+			    !obs_source_muted(s) && obs_source_get_volume(s) > 0.f) {
+				*static_cast<bool *>(p) = true;
+			}
+			return true;
+		},
+		&yes);
+	return yes;
+}
+
 void RwndSession::play(int kind)
 {
-	if (!set("Sounds")) {
+	/* never into a video: while all desktop sound is being captured, the message in the header has to do */
+	if (!set("Sounds") || recorded()) {
 		return;
 	}
 #ifdef _WIN32
@@ -675,6 +711,48 @@ QString rwndFileUrl(const QString &path)
 		p.remove(0, 1);
 	}
 	return "file://localhost/" + QString::fromLatin1(QUrl::toPercentEncoding(p, "/:"));
+}
+
+void rwndFileMoved(const QString &from, const QString &to)
+{
+	const QFileInfo a(from), b(to);
+	auto url = [](const QString &path) { return ("<pathurl>" + rwndFileUrl(path) + "</pathurl>").toUtf8(); };
+	const QString own = a.completeBaseName() + " (Premiere).xml";
+	for (const QFileInfo &sheet : a.dir().entryInfoList({"* (Premiere).xml"}, QDir::Files)) {
+		QFile f(sheet.filePath());
+		if (!f.open(QIODevice::ReadOnly)) {
+			continue;
+		}
+		const QByteArray was = f.readAll();
+		f.close();
+		const bool mine = sheet.fileName() == own;
+		if (mine && to.isEmpty()) {
+			QFile::moveToTrash(sheet.filePath()); /* it described the video that is gone */
+			continue;
+		}
+		QByteArray text = was;
+		if (to.isEmpty()) {
+			/* every video has a line of its own */
+			QByteArrayList lines = text.split('\n');
+			lines.removeIf([&](const QByteArray &l) { return l.contains(url(from)); });
+			text = lines.join('\n');
+		} else {
+			text.replace(url(from), url(to));
+			if (mine) {
+				text.replace("<name>" + a.completeBaseName().toHtmlEscaped().toUtf8() + "</name>",
+					     "<name>" + b.completeBaseName().toHtmlEscaped().toUtf8() + "</name>");
+			}
+		}
+		const QString path = mine ? b.path() + "/" + b.completeBaseName() + " (Premiere).xml" : sheet.filePath();
+		if (text == was && path == sheet.filePath()) {
+			continue;
+		}
+		QFile out(path);
+		if (out.open(QIODevice::WriteOnly) && out.write(text) == text.size() && path != sheet.filePath()) {
+			out.close();
+			QFile::remove(sheet.filePath());
+		}
+	}
 }
 
 /* Final Cut Pro 7 XML, which Premiere Pro opens: the recording with its extra files lined up, and the marks */

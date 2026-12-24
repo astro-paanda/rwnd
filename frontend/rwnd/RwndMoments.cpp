@@ -1,5 +1,7 @@
 #include "RwndMoments.hpp"
+#include "RwndSession.hpp"
 
+#include <QHash>
 #include <QApplication>
 #include <QClipboard>
 #include <QDesktopServices>
@@ -159,7 +161,7 @@ public:
 		p->setFont(name);
 		p->setPen(QColor(0xec, 0xec, 0xf0));
 		p->drawText(QRect(x, r.center().y() - fm.height() - 1, wide, fm.height()), Qt::AlignVCenter,
-			    fm.elidedText(lines.value(0), Qt::ElideRight, wide));
+			    fm.elidedText(lines.value(0), Qt::ElideMiddle, wide));
 		facts.setPointSizeF(facts.pointSizeF() * 0.9);
 		p->setFont(facts);
 		p->setPen(QColor(0xa1, 0xa1, 0xaa));
@@ -280,7 +282,16 @@ void RwndMoments::describe(QListWidgetItem *item)
 		}
 		facts << QLocale().formattedDataSize(f.size(), 1, QLocale::DataSizeTraditionalFormat);
 	}
-	item->setText(f.completeBaseName() + "\n" + facts.join("  ·  "));
+	/* Files still named by the clock say what they are; the day and time are on the line below anyway. Without
+	 * this a recording and its camera file read the same once the name is cut to fit. */
+	static const QRegularExpression stamped(
+		"^(Replay )?\\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2}(?: - (.+))?$");
+	const QRegularExpressionMatch m = stamped.match(f.completeBaseName());
+	const QString title = !m.hasMatch()             ? f.completeBaseName()
+			      : !m.captured(2).isEmpty() ? m.captured(2)
+			      : !m.captured(1).isEmpty() ? tr("Replay")
+							 : tr("Recording");
+	item->setText(title + "\n" + facts.join("  ·  "));
 	item->setToolTip(f.fileName());
 	item->setIcon(shot.picture.isNull() ? tile({}) : shot.picture);
 }
@@ -309,8 +320,36 @@ void RwndMoments::refresh()
 				}
 			}
 		}
-		std::sort(files.begin(), files.end(),
-			  [](const QFileInfo &a, const QFileInfo &b) { return a.lastModified() > b.lastModified(); });
+		/* newest first, with a recording's camera and other extra files right under it */
+		QHash<QString, QDateTime> mains;
+		for (const QFileInfo &f : files) {
+			mains.insert(f.absolutePath() + "/" + f.completeBaseName(), f.lastModified());
+		}
+		struct Key {
+			QDateTime when;
+			QString group;
+			bool extra;
+		};
+		auto key = [&mains](const QFileInfo &f) {
+			const QString own = f.absolutePath() + "/" + f.completeBaseName();
+			const int cut = own.lastIndexOf(" - ");
+			const QString of = cut > 0 ? own.left(cut) : QString();
+			return !of.isEmpty() && mains.contains(of) ? Key{mains.value(of), of, true}
+								   : Key{f.lastModified(), own, false};
+		};
+		std::sort(files.begin(), files.end(), [&key](const QFileInfo &a, const QFileInfo &b) {
+			const Key x = key(a), y = key(b);
+			if (x.when != y.when) {
+				return x.when > y.when;
+			}
+			if (x.group != y.group) {
+				return x.group < y.group;
+			}
+			if (x.extra != y.extra) {
+				return !x.extra;
+			}
+			return a.fileName() < b.fileName();
+		});
 		for (const QString &w : watch) {
 			if (!watcher.directories().contains(w)) {
 				watcher.addPath(w);
@@ -422,6 +461,8 @@ void RwndMoments::renameFile(const QString &path)
 		QMessageBox::warning(window(), tr("Rename"), tr("There’s already a file with that name."));
 	} else if (!QFile::rename(path, to)) {
 		QMessageBox::warning(window(), tr("Rename"), tr("Couldn’t rename it. It may be open in another app."));
+	} else {
+		rwndFileMoved(path, to);
 	}
 	refresh();
 }
@@ -431,6 +472,8 @@ void RwndMoments::removeFile(const QString &path)
 	if (!QFile::moveToTrash(path)) {
 		QMessageBox::warning(window(), tr("Move to Recycle Bin"),
 				     tr("Couldn’t move it. It may be open in another app."));
+	} else {
+		rwndFileMoved(path, {});
 	}
 	refresh();
 }

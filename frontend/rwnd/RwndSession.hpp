@@ -28,6 +28,8 @@ void rwndSaid(const QString &text, bool trouble = false);
 /* how a video is named inside a Premiere file */
 QString rwndFileUrl(const QString &path);
 
+/* keeps the Premiere files right when a video is renamed (or, with an empty `to`, deleted) */
+void rwndFileMoved(const QString &from, const QString &to);
 /* a message with a button, under the header */
 class RwndNotice : public QFrame {
 	Q_OBJECT
@@ -70,6 +72,7 @@ class RwndSession : public QObject {
 		obs_volmeter_t *meter = nullptr;
 		std::atomic<float> peak = -100.f;
 		bool mic = false, voice = false, heard = false;
+		int64_t since = 0; /* a mic that joins later gets the same patience */
 		~Ear();
 	};
 	std::vector<std::unique_ptr<Ear>> ears;
@@ -90,6 +93,7 @@ class RwndSession : public QObject {
 	void closed();
 	void maybeWrapUp();
 	void writeMarkers(const RwndTake &take, const std::vector<RwndMark> &marks, int64_t end);
+	bool recorded() const;
 
 public:
 	explicit RwndSession(OBSBasic *main);

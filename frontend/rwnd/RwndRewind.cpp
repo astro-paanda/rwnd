@@ -150,7 +150,8 @@ bool RwndRewind::start()
 		chunk.reset();
 		queued = 0;
 		bytes = wrote = 0;
-		quit = trouble = false;
+		quit = trouble = gap = tight = false;
+		turn = 0;
 		active = true;
 		const int64_t minutes = obs_data_get_int(s, "rewind_minutes");
 		keep = std::max<int64_t>(minutes * 60, obs_data_get_int(s, "max_time_sec")) * 1000000;
@@ -241,8 +242,23 @@ void RwndRewind::add(encoder_packet *packet)
 		return;
 	}
 	const uint8_t track = packet->type == OBS_ENCODER_VIDEO ? 0 : uint8_t(packet->track_idx + 1);
-	if (track >= tracks.size() || queued + packet->size > mostWaiting) {
+	if (track >= tracks.size()) {
 		return;
+	}
+	/* A drive that can't keep up loses packets. The picture then waits for the next whole one, because
+	 * anything in between would show as smeared blocks. */
+	if (queued + packet->size > mostWaiting) {
+		if (!gap) {
+			blog(LOG_WARNING, "[Rwnd] The recording drive is too slow for Rewind, so a stretch is missing");
+		}
+		gap = true;
+		return;
+	}
+	if (gap && track == 0) {
+		if (!packet->keyframe) {
+			return;
+		}
+		gap = false;
 	}
 	if (packets.empty() && (track || !packet->keyframe)) {
 		return; /* begin on a whole picture */
@@ -279,8 +295,6 @@ void RwndRewind::trim()
 {
 	const int64_t oldest = packets.back().t - keep;
 	/* a drive that is nearly full keeps less */
-	static int turn = 0;
-	static bool tight = false;
 	if (++turn % 16 == 0) {
 		tight = os_get_free_disk_space(folder.c_str()) < (uint64_t(8) << 30);
 	}
@@ -525,8 +539,14 @@ void RwndRewind::saveLast(int seconds)
 	calldata_set_ptr(&cd, "output", o);
 	signal_handler_signal(sh, "saving", &cd);
 	calldata_free(&cd);
-	OBSOutput keepAlive = o;
-	save(std::max(a, b - int64_t(seconds) * 1000000), b, makePath(), [this, keepAlive](const QString &file) {
+	/* A weak hold: a strong one would travel into the saving thread, and if that thread let go of the
+	 * output last, the buffer would be taken down on the thread it then waits for. */
+	OBSWeakOutputAutoRelease weak = obs_output_get_weak_output(o);
+	save(std::max(a, b - int64_t(seconds) * 1000000), b, makePath(), [this, weak = OBSWeakOutput(weak)](const QString &file) {
+		OBSOutputAutoRelease keepAlive = obs_weak_output_get_output(weak);
+		if (!keepAlive) {
+			return; /* the buffer is gone, and `this` with it */
+		}
 		if (file.isEmpty()) {
 			rwndSaid(QCoreApplication::translate("Rwnd", "Couldn’t save that. Is the drive full?"), true);
 			return;

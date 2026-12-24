@@ -184,7 +184,7 @@ void RwndSetup::automatic()
 	}
 	const int minutes = int(config_get_int(c, "RwndSession", "Minutes"));
 	if (keep->findData(minutes) < 0) {
-		keep->addItem(tr("Last %1 minutes").arg(minutes), minutes);
+		keep->addItem(minutes == 1 ? tr("Last minute") : tr("Last %1 minutes").arg(minutes), minutes);
 	}
 	keep->setCurrentIndex(keep->findData(minutes));
 	connect(keep, &QComboBox::currentIndexChanged, this, [this, c, keep] {
@@ -200,7 +200,7 @@ void RwndSetup::automatic()
 	}
 	const int now = int(config_get_int(c, section, "RecRBTime"));
 	if (last->findData(now) < 0) {
-		last->addItem(tr("Last %1 seconds").arg(now), now);
+		last->addItem(now % 60 ? tr("Last %1 seconds").arg(now) : tr("Last %1 minutes").arg(now / 60), now);
 	}
 	last->setCurrentIndex(last->findData(now));
 	connect(last, &QComboBox::currentIndexChanged, this, [this, c, section, last] {
@@ -214,7 +214,8 @@ void RwndSetup::automatic()
 	l->addSpacing(6);
 	l->addWidget(heading(tr("While you play"), w));
 	tick(l, "RwndSession", "Sounds", tr("Short sounds when something starts, saves or goes wrong"),
-	     tr("Desktop audio records them too. An app’s own sound, set up on the Sound page, doesn’t."));
+	     tr("They never end up in a video: while Desktop Audio is being recorded or streamed they stay silent. With each app on "
+		"its own track, set up on the Sound page, you hear them all the time."));
 	tick(l, "RwndSession", "Warn", tr("Warn me about a silent mic, an empty picture or a nearly full drive"));
 	tick(l, "RwndSession", "Suggest", tr("Flag loud moments"), tr("Marks when you or your squad get much louder than usual."));
 	auto away = new QComboBox(w);
@@ -686,7 +687,7 @@ void RwndSetup::squad()
 void RwndSetup::files()
 {
 	config_t *c = main->Config();
-	QVBoxLayout *l = page(tr("Extra files"), tr("These start, pause and stop together with your recording and are saved next to it."));
+	QVBoxLayout *l = page(tr("Extra files"), tr("These start, pause and stop together with your recording and are saved next to it. Each one has the first sound track of the recording."));
 	QWidget *w = l->parentWidget();
 	l->addWidget(heading(tr("A file of its own"), w));
 	l->addWidget(soft(tr("Full size, without anything on top, so you can place your camera freely when you edit."), w));
@@ -702,7 +703,8 @@ void RwndSetup::files()
 		const bool cam = id == "dshow_input" || id == "v4l2_input" || id == "av_capture_input";
 		const bool other = RwndOutputs::ownFile(s) || id == "window_capture" || id == "game_capture" || id == "monitor_capture" ||
 				   id == "ffmpeg_source" || id == "browser_source";
-		if (a->cameras ? !cam : (cam || !other || a->count >= 12) || !(obs_source_get_output_flags(s) & OBS_SOURCE_VIDEO)) {
+		if (a->cameras ? !cam : (cam || !other || a->count >= 12) || !(obs_source_get_output_flags(s) & OBS_SOURCE_VIDEO) ||
+		    RwndSound::isApp(s)) {
 			return true;
 		}
 		a->count++;
