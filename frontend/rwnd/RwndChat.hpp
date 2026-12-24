@@ -28,6 +28,7 @@ class RwndChat : public QWidget {
 		QToolButton *chip = nullptr;
 	};
 	QList<Service> services;
+	qint64 renewed = 0; /* when the Twitch sign-in was last renewed */
 	QList<ChatMessage> messages;
 	QTextBrowser *view;
 	QLabel *empty;

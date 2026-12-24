@@ -91,7 +91,15 @@ public:
 				const QString token = t["access_token"].toString();
 				const auto who = rwnd::http(id + "/oauth2/validate", {"Authorization: OAuth " + token.toUtf8()},
 							    nullptr, &stop);
-				emit done(json(who)["login"].toString(), token, t["refresh_token"].toString());
+				const QString login = json(who)["login"].toString();
+				if (stop) {
+					return;
+				}
+				if (token.isEmpty() || login.isEmpty()) {
+					emit failed(tr("Twitch signed you in but didn’t say who you are. Try again."));
+					return;
+				}
+				emit done(login, token, t["refresh_token"].toString());
 				return;
 			}
 		}
@@ -272,9 +280,18 @@ void RwndChat::connectTo(Service &s)
 		const QString refreshCode = get("twitch_refresh"), client = get("twitch_client");
 		put("twitch_token", "");
 		if (refreshCode.isEmpty() || client.isEmpty()) {
+			refresh();
 			return;
 		}
-		auto thread = QThread::create([this, refreshCode, client] {
+		/* a fresh sign-in that Twitch turns down straight away won't get better by asking again */
+		const qint64 now = QDateTime::currentMSecsSinceEpoch();
+		if (now - renewed < 120000) {
+			put("twitch_refresh", "");
+			refresh();
+			return;
+		}
+		renewed = now;
+		auto thread = QThread::create([panel = QPointer<RwndChat>(this), refreshCode, client] {
 			const QByteArray body = rwnd::form({{"client_id", client},
 							    {"grant_type", "refresh_token"},
 							    {"refresh_token", refreshCode}});
@@ -282,7 +299,7 @@ void RwndChat::connectTo(Service &s)
 							  "/oauth2/token",
 						  {}, &body);
 			const QJsonObject t = QJsonDocument::fromJson(r.body).object();
-			QMetaObject::invokeMethod(qApp, [panel = QPointer<RwndChat>(this), t, bad = r.code == 400 || r.code == 401] {
+			QMetaObject::invokeMethod(qApp, [panel, t, bad = r.code == 400 || r.code == 401] {
 				if (!panel) {
 					return;
 				}

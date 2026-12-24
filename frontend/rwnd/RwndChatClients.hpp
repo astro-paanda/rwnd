@@ -70,6 +70,8 @@ class TwitchChat : public ChatClient {
 
 public:
 	TwitchChat(const QString &channel, const QString &login_, const QString &token_, QObject *parent);
+	/* stop the thread before the queue and the lock it uses are gone; the base class would be too late */
+	~TwitchChat() override { finish(); }
 	void run() override;
 	bool canSend() const override { return in; }
 	void send(const QString &text) override;
@@ -83,6 +85,7 @@ class YouTubeChat : public ChatClient {
 
 public:
 	YouTubeChat(const QString &where, QObject *parent) : ChatClient("youtube", where.trimmed(), parent) {}
+	~YouTubeChat() override { finish(); }
 	void run() override;
 };
 
@@ -90,5 +93,6 @@ class KickChat : public ChatClient {
 	Q_OBJECT
 public:
 	KickChat(const QString &channel, QObject *parent) : ChatClient("kick", channel, parent) {}
+	~KickChat() override { finish(); }
 	void run() override;
 };

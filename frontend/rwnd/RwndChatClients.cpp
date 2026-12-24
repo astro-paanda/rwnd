@@ -41,9 +41,10 @@ void ChatClient::nap(int ms)
 
 TwitchChat::TwitchChat(const QString &channel, const QString &login_, const QString &token_, QObject *parent)
 	: ChatClient("twitch", channel, parent),
-	  login(login_),
-	  token(token_)
+	  login(login_.trimmed()),
+	  token(login_.trimmed().isEmpty() ? QString() : token_)
 {
+	/* without a name the sign-in can only be refused, over and over; read along instead */
 }
 
 void TwitchChat::send(const QString &text)
@@ -184,6 +185,9 @@ void TwitchChat::run()
 					net.send("PING :rwnd\r\n");
 				}
 				buf.append(chunk, n);
+				if (buf.size() > 256 * 1024) {
+					break; /* no line is this long; not a chat server */
+				}
 				qsizetype end;
 				while ((end = buf.indexOf("\r\n")) >= 0) {
 					const QByteArray l = buf.left(end);

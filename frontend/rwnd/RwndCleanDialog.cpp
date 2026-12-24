@@ -109,6 +109,7 @@ RwndCleanDialog::RwndCleanDialog(OBSBasic *main_) : QDialog(main_), main(main_),
 
 	disk = new QLabel(rest);
 	disk->setObjectName("rwndSoft");
+	disk->setWordWrap(true);
 	form->addRow(tr("Stream size"), streamSize);
 	form->addRow(tr("Recording size"), size);
 	form->addRow(tr("Recording quality"), quality);
@@ -340,6 +341,8 @@ void RwndCleanDialog::separate()
 	check();
 }
 
+static const char *encoder(const QString &q, const QString &color);
+
 static bool isDesktop(obs_source_t *s)
 {
 	const char *id = obs_source_get_unversioned_id(s);
@@ -422,8 +425,13 @@ void RwndCleanDialog::check()
 	obs_video_info v = {};
 	obs_get_video_info(&v);
 	const double perHour = double(s.width()) * s.height() * (v.fps_den ? double(v.fps_num) / v.fps_den : 60) / 8 * 3600 / 1e9;
-	auto round = [](double gb) { return gb < 20 ? qRound(gb) : qRound(gb / 10) * 10; };
-	disk->setText(tr("Very roughly %1 to %2 GB an hour").arg(round(perHour * low)).arg(round(perHour * high)));
+	auto round = [](double gb) { return gb < 20 ? std::max(1, qRound(gb)) : qRound(gb / 10) * 10; };
+	QString rough = tr("Very roughly %1 to %2 GB an hour").arg(round(perHour * low)).arg(round(perHour * high));
+	/* the processor's encoder is 8-bit; better to say so than to record less than was asked for */
+	if (q != "own" && color->currentData() == "P010" && !strcmp(encoder(q, "P010"), "obs_x264")) {
+		rough += tr(". No graphics card encoder for 10-bit was found here, so this would record 8-bit");
+	}
+	disk->setText(rough);
 	disk->setVisible(q != "own");
 }
 
