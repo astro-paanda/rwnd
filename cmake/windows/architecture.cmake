@@ -32,7 +32,8 @@ if(OBS_PARENT_ARCHITECTURE STREQUAL CMAKE_VS_PLATFORM_NAME)
       RESULT_VARIABLE _process_result
       COMMAND_ERROR_IS_FATAL ANY
     )
-  elseif(OBS_PARENT_ARCHITECTURE STREQUAL x64)
+  elseif(OBS_PARENT_ARCHITECTURE STREQUAL x64 AND NOT RWND_FRONTEND_ONLY)
+    # Rwnd builds only the window; the 32-bit capture helpers come with the OBS Project's own build
     execute_process(
       COMMAND
         "${CMAKE_COMMAND}" -S ${CMAKE_CURRENT_SOURCE_DIR} -B ${CMAKE_SOURCE_DIR}/build_x86 -A
