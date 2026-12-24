@@ -1,6 +1,10 @@
 #include "RwndUi.hpp"
 #include "RwndIconData.inc"
 
+#include <QDockWidget>
+#include <QTimer>
+#include <QPointer>
+#include <QMainWindow>
 #include <QAction>
 #include <QHBoxLayout>
 #include <QIconEngine>
@@ -221,9 +225,39 @@ RwndDockTitle::RwndDockTitle(QDockWidget *dock, bool card) : QFrame(dock)
 	row->setSpacing(0);
 	name = new QLabel(dock->windowTitle(), this);
 	name->setObjectName("rwndDockName");
-	row->addWidget(name, 1);
+	row->addWidget(name);
+	row->addStretch(1);
 	setMinimumHeight(38);
 	connect(dock, &QDockWidget::windowTitleChanged, name, &QLabel::setText);
+
+	/* A dock that shares its place with others already has its name on the tab above it. Closing or moving
+	 * one dock changes this for its neighbours too, so every title looks again. */
+	static QList<QPointer<RwndDockTitle>> titles;
+	titles.removeAll(nullptr);
+	titles.append(this);
+	auto all = [] {
+		for (const QPointer<RwndDockTitle> &t : titles) {
+			if (t) {
+				QTimer::singleShot(0, t, &RwndDockTitle::refresh);
+			}
+		}
+	};
+	connect(dock, &QDockWidget::visibilityChanged, this, all);
+	connect(dock, &QDockWidget::topLevelChanged, this, all);
+	connect(dock, &QDockWidget::dockLocationChanged, this, all);
+}
+
+void RwndDockTitle::refresh()
+{
+	auto dock = qobject_cast<QDockWidget *>(parentWidget());
+	auto window = dock ? qobject_cast<QMainWindow *>(dock->parentWidget()) : nullptr;
+	bool tabbed = false;
+	if (window && !dock->isFloating()) {
+		for (QDockWidget *other : window->tabifiedDockWidgets(dock)) {
+			tabbed = tabbed || !other->isHidden();
+		}
+	}
+	name->setVisible(!tabbed);
 }
 
 QToolButton *RwndDockTitle::button(const char *iconName, const QString &tip)

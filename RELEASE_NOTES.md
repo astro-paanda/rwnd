@@ -1,14 +1,11 @@
-Rwnd is now built on OBS Studio 33.
+Fixes and a tidier window.
 
-- Recording, streaming, sources, filters, encoders and plugins all come from OBS
-- Clean recording: record without the stream’s overlays and sound effects, at a different size and quality
-- Rewind: the last minutes stay on disk, so you can look back and cut a clip after it happened
-- Go live on Twitch, YouTube, Kick and others at once
-- Your camera in a file of its own, and a vertical version for Shorts and Reels
-- A volume and track for each app, with one button that sets up squad games
-- Starts when a game opens, sorts files by game and date, and warns you when something is wrong
-- Mark moments with a key, and open them in Premiere Pro
-- Twitch, YouTube and Kick chat in one panel
-- Recordings and saved replays in one list, with pictures
-- Offers to copy your scenes and settings from OBS Studio the first time it opens
-- Has an installer now, so remove the old `Rwnd.exe`
+- Fixed a crash when right-clicking the preview or the source list with nothing selected
+- Camera and vertical files now pause and resume with the recording
+- A stream that fails to connect shows a line with "Try again" instead of a box in the way
+- Each dock is one card, without a seam under its title
+- The selected source's row and the preview share one card
+- Audio: room around each source, readable names, a thinner scroll bar
+- The zoom controls under the preview are readable
+- A dock's name is no longer repeated under its tab
+- Recordings list reads "Recording", "Webcam", "Replay" instead of cut-off dates

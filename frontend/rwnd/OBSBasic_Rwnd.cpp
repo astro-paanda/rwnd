@@ -100,14 +100,23 @@ void OBSBasic::InitRwnd()
 	ui->verticalLayout->setContentsMargins(0, 0, 4, 4);
 	setContentsMargins(10, 0, 8, 10);
 	ui->verticalLayout->setSpacing(8);
+	/* one card for the picture: the selected source's row on top, the preview under it */
+	auto stage = new QFrame(ui->centralwidget);
+	stage->setObjectName("rwndStage");
+	auto stack = new QVBoxLayout(stage);
+	stack->setContentsMargins(0, 0, 0, 0);
+	stack->setSpacing(0);
 	ui->verticalLayout->removeWidget(ui->contextContainer);
-	ui->verticalLayout->insertWidget(0, ui->contextContainer);
+	ui->verticalLayout->removeWidget(ui->canvasEditor);
+	stack->addWidget(ui->contextContainer);
+	stack->addWidget(ui->canvasEditor, 1);
+	ui->verticalLayout->insertWidget(0, stage, 1);
 	rwndNotice = new RwndNotice(ui->centralwidget);
 	ui->verticalLayout->insertWidget(0, rwndNotice);
 	ui->canvasEditor->setAttribute(Qt::WA_StyledBackground);
-	ui->previewLayout->setContentsMargins(8, 8, 8, 8);
+	ui->previewLayout->setContentsMargins(8, 8, 8, 4);
 	rwndBar = new RwndBar(ui->centralwidget);
-	ui->verticalLayout->insertWidget(ui->verticalLayout->indexOf(ui->canvasEditor) + 1, rwndBar);
+	ui->verticalLayout->insertWidget(ui->verticalLayout->indexOf(stage) + 1, rwndBar);
 	RwndBar *b = rwndBar;
 	b->rec->setIcon(dot(false));
 

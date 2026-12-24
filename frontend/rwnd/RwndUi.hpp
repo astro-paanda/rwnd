@@ -46,4 +46,5 @@ class RwndDockTitle : public QFrame {
 public:
 	RwndDockTitle(QDockWidget *dock, bool card);
 	QToolButton *button(const char *iconName, const QString &tip);
+	void refresh();
 };

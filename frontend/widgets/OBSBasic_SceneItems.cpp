@@ -583,7 +583,7 @@ void OBSBasic::CreateSourcePopupMenu(int idx, bool preview)
 	delete deinterlaceMenu;
 
 	OBSSceneItem sceneItem;
-	obs_source_t *source;
+	obs_source_t *source = nullptr;
 	uint32_t flags;
 	bool isAsyncVideo = false;
 	bool hasAudio = false;
@@ -600,7 +600,7 @@ void OBSBasic::CreateSourcePopupMenu(int idx, bool preview)
 		hasVideo = (flags & OBS_SOURCE_VIDEO) == OBS_SOURCE_VIDEO;
 	}
 
-	if (source) {
+	if (sourceSelected && source) {
 		QMenu *where = RwndShowMenu(&popup, source);
 		where->setTitle(tr("Show in"));
 		popup.addMenu(where);

@@ -150,17 +150,23 @@ QWidget {
 
 /* ---------- preview, source toolbar and controls ---------- */
 
-#canvasEditor {
+#rwndStage {
     background: var(--grey6);
     border: 1px solid var(--border_color);
     border-radius: 12px;
 }
 
+#canvasEditor {
+    background: transparent;
+    border: none;
+}
+
 #contextContainer {
-    background: var(--grey6);
-    border: 1px solid var(--border_color);
-    border-radius: 12px;
-    margin: 0px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border_color);
+    border-radius: 0px;
+    margin: 0px 1px;
 }
 
 #contextContainer QPushButton {
@@ -614,4 +620,101 @@ QMainWindow > QTabBar {
 
 #previewXContainer QPushButton:hover {
     background: var(--grey3);
+}
+
+/* ---------- one card per dock: the title and what is under it join without a seam ---------- */
+
+#rwndCardTitle {
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+}
+
+/* ---------- under the preview: zoom and which picture ---------- */
+
+#previewXContainer QLabel,
+#previewScalingMode {
+    font-size: 9pt;
+    color: var(--text_muted);
+}
+
+#previewScalingMode {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 2px 6px;
+    min-height: 18px;
+}
+
+#previewScalingMode:hover {
+    background: var(--grey5);
+    color: var(--text);
+}
+
+/* ---------- audio: room around each source, readable names ---------- */
+
+#hMixerScrollArea,
+#vMixerScrollArea {
+    background: transparent;
+    border: none;
+}
+
+#hVolumeWidgets VolumeControl {
+    padding: 6px 8px 6px 6px;
+    border-bottom: 1px solid var(--border_color);
+}
+
+#hVolumeWidgets VolumeName QLabel {
+    font-size: 9.5pt;
+    font-weight: bold;
+    margin: 0px 6px;
+}
+
+VolumeName:hover,
+VolumeName:focus {
+    background: var(--grey5);
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+
+VolumeControl #volLabel {
+    font-size: 9pt;
+}
+
+VolumeMeter {
+    font-size: 7pt;
+    font-weight: normal;
+    color: rgb(120,120,130);
+}
+
+/* the mixer's own scroll bar: thin, and only as dark as the card */
+
+#hMixerScrollArea QScrollBar:vertical,
+#vMixerScrollArea QScrollBar:horizontal {
+    background: transparent;
+    border: none;
+    width: 8px;
+    height: 8px;
+    margin: 4px 2px;
+}
+
+#hMixerScrollArea QScrollBar::handle,
+#vMixerScrollArea QScrollBar::handle {
+    background: var(--grey2);
+    border: none;
+    border-radius: 2px;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+AudioMixer {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+#hVolumeWidgets VolumeControl QSlider {
+    margin: 4px 0px;
+}
+
+#hVolumeWidgets #volMeterFrame {
+    margin-bottom: 2px;
 }
