@@ -34,7 +34,8 @@ jobs:
 
       - name: Configure
         run: |
-          cmake --preset windows-x64 -DOBS_VERSION_OVERRIDE=$env:OBS -DRWND_FRONTEND_ONLY=ON `
+          # quoted: PowerShell cuts an unquoted -D value at its first dot
+          cmake --preset windows-x64 "-DOBS_VERSION_OVERRIDE=$env:OBS" -DRWND_FRONTEND_ONLY=ON `
             -DENABLE_AJA=OFF -DENABLE_DECKLINK=OFF -DENABLE_VLC=OFF -DENABLE_WEBRTC=OFF -DENABLE_VST=OFF `
             -DENABLE_QSV11=OFF -DENABLE_NVENC=OFF -DENABLE_NEW_MPEGTS_OUTPUT=OFF -DENABLE_WHATSNEW=OFF
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
